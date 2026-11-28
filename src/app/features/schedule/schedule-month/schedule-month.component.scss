@@ -234,56 +234,6 @@
   }
 }
 
-// Daily load: the empty strip on the left edge of a month cell now says how
-// much work that day already holds. Full (red) is a full working day; five
-// hours turns it orange, because five focused hours is already a lot.
-.day-load-strip {
-  position: absolute;
-  top: 30px;
-  bottom: 6px;
-  left: 3px;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--grid-color);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.day-load-fill {
-  width: 100%;
-  border-radius: 2px;
-  background: var(--c-primary);
-  transition: height 160ms ease-out;
-
-  .heavy & {
-    background: #f0940b;
-  }
-
-  .full & {
-    background: #e04a3a;
-  }
-}
-
-.day-load-hours {
-  margin-left: auto;
-  font-size: 10px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.65;
-
-  &.heavy {
-    color: #cf7a00;
-    opacity: 1;
-  }
-
-  &.full {
-    color: #cf3a2a;
-    opacity: 1;
-  }
-}
-
 // A day's own number carries its load: normal below five hours, orange from
 // five, red once the working day is full. The month is then scannable without
 // reading a single entry title.
@@ -293,4 +243,52 @@
 
 .month-day-number.full {
   background: #e04a3a;
+}
+
+// The cell body is the gauge: the colour rises from the bottom, five hours is
+// exactly half, eight fills it. The total sits inside the colour, so the day
+// always says how full it is and how much that is.
+.day-load-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  min-height: 14px;
+  padding: 0 0 2px 4px;
+  // Light days read as "still room": green tint.
+  background: rgb(52 168 83 / 22%);
+  border-radius: 0 0 2px 2px;
+  pointer-events: none;
+  transition: height 180ms ease-out;
+
+  &.heavy {
+    background: rgb(240 148 11 / 32%);
+  }
+
+  &.full {
+    background: rgb(224 74 58 / 32%);
+  }
+}
+
+.day-load-total {
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #2c7f45;
+  opacity: 0.95;
+  white-space: nowrap;
+
+  .heavy & {
+    color: #b96f00;
+    opacity: 1;
+  }
+
+  .full & {
+    color: #b93226;
+    opacity: 1;
+  }
 }

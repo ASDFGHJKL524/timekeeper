@@ -546,25 +546,33 @@
   font-size: 0.9em;
 }
 
-// The badge reads as a small pill: the start on top, the end underneath, so a
-// block says "9:55 to 10:25" without a separate duration label.
+// The badge is the block's span as one light pill: "9:55-10:25". It is a normal
+// flex item in front of the title (not an absolute overlay, which used to land
+// on top of it), so the row reads clock, span, title.
 .time-badge--range {
-  display: flex;
-  flex-direction: column;
+  position: static;
+  transform: none;
+  height: auto;
+  width: auto;
+  flex: 0 0 auto;
+  margin: 1px 4px 1px 1px;
+  padding: 1px 4px;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-  gap: 1px;
+  gap: 2px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
+  background: var(--bg);
+  border-radius: var(--card-border-radius);
 
-.time-badge-start {
-  font-weight: 600;
-}
+  .time-badge-sep {
+    opacity: 0.75;
+    margin: 0 1px;
+  }
 
-.time-badge-end {
-  font-size: 0.85em;
-  opacity: 0.75;
+  .time-badge-end {
+    opacity: 0.8;
+  }
 }
 
 // A finished task stays on the timeline as a record of the day: greyed and

@@ -34,8 +34,18 @@ const LOAD_FULL_HOURS = 8;
 /** From here the day turns orange — five focused hours is a lot already. */
 const LOAD_HEAVY_HOURS = 5;
 
-/** Entry types that represent the user's own task work. */
-const COUNTED_EVENT_TYPES = new Set<SVEType>([SVEType.Task, SVEType.TaskPlannedForDay]);
+/**
+ * Entry types that are NOT the user's own task work: a calendar feed, the
+ * lunch/workday markers. Everything else on the grid is a task block — and a
+ * task that was planned for a time arrives as `ScheduledTask`, not `Task`,
+ * which is exactly the type a plan-in-progress turns into.
+ */
+const NON_TASK_EVENT_TYPES = new Set<SVEType>([
+  SVEType.CalendarEvent,
+  SVEType.WorkdayStart,
+  SVEType.WorkdayEnd,
+  SVEType.LunchBreak,
+]);
 
 @Component({
   selector: 'schedule-month',
@@ -164,7 +174,7 @@ export class ScheduleMonthComponent {
       const dayEvents = this._scheduleService.getEventsForDay(day, events);
       let hours = 0;
       for (const event of dayEvents) {
-        if (!COUNTED_EVENT_TYPES.has(event.type)) continue;
+        if (NON_TASK_EVENT_TYPES.has(event.type)) continue;
         hours += Math.max(event.timeLeftInHours, 0);
       }
       byDay[day] = hours;
@@ -172,10 +182,23 @@ export class ScheduleMonthComponent {
     return byDay;
   });
 
-  /** Load as a percentage of a full working day (see LOAD_FULL_HOURS). */
+  /**
+   * Fill height for the day's cell: five hours is exactly half the cell, eight
+   * fills it, anything more stays full. Deliberately not linear — "half a day"
+   * is the number people actually think in.
+   */
   loadPercent(day: string): number {
     const hours = this.loadHoursByDay()[day] ?? 0;
-    return Math.min(Math.round((hours / LOAD_FULL_HOURS) * 100), 100);
+    if (hours <= 0) return 0;
+    const half = LOAD_HEAVY_HOURS;
+    if (hours <= half) {
+      return Math.round((hours / half) * 50);
+    }
+    const span = LOAD_FULL_HOURS - half;
+    const over = Math.min(hours - half, span);
+    const overRatio = over / span;
+    const overPercent = overRatio * 50;
+    return Math.round(50 + overPercent);
   }
 
   /** Hours with one decimal, or a whole number when it is one. */

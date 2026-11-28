@@ -18,22 +18,8 @@
         style="grid-row: {{ weekIndex + 2 }}; grid-column: {{ dayIndex + 1 }}"
       >
         @let load = loadLevel(day);
-        @if (load !== 'empty') {
-          <span
-            class="day-load-strip {{ load }}"
-            [attr.aria-label]="loadLabel(day) + 'h'"
-          >
-            <span
-              class="day-load-fill"
-              [style.height.%]="loadPercent(day)"
-            ></span>
-          </span>
-        }
         <div class="month-day-header">
-          <span class="month-day-number {{ load }}">{{ dayNumberByDay()[day] }}</span>
-          @if (load !== 'empty') {
-            <span class="day-load-hours {{ load }}">{{ loadLabel(day) }}h</span>
-          }
+          <span class="month-day-number">{{ dayNumberByDay()[day] }}</span>
           @if (deadlineBadgesByDay()[day]; as deadlineBadge) {
             <span
               class="deadline-badge"
@@ -53,6 +39,14 @@
             </span>
           }
         </div>
+        @if (load !== 'empty') {
+          <span
+            class="day-load-fill {{ load }}"
+            [style.height.%]="loadPercent(day)"
+          >
+            <span class="day-load-total">{{ loadLabel(day) }}h</span>
+          </span>
+        }
       </div>
     }
   }
