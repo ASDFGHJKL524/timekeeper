@@ -95,7 +95,31 @@
                 </div>
                 <div class="separator">/</div>
               }
-              <div class="time-val">{{ t.timeEstimate | msToString }}</div>
+              <span class="duration-feedback-group">
+                <div
+                  class="time-val e2e-task-duration duration-drag-handle"
+                  [durationDrag]="t.timeEstimate"
+                  (durationDragEnd)="onDurationDragged($event)"
+                >
+                  {{ t.timeEstimate | msToString }}
+                </div>
+                <button
+                  class="duration-feedback e2e-duration-longer"
+                  (click)="onDurationFeedback('slower', $event)"
+                  aria-label="实际更久"
+                  title="实际更久"
+                >
+                  <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button
+                  class="duration-feedback e2e-duration-quicker"
+                  (click)="onDurationFeedback('quicker', $event)"
+                  aria-label="实际更快"
+                  title="实际更快"
+                >
+                  <mat-icon>arrow_downward</mat-icon>
+                </button>
+              </span>
             </div>
           }
           @if (t.subTasks?.length) {

@@ -254,6 +254,58 @@ task-priority-indicator {
   visibility: hidden;
 }
 
+// ESTIMATE FEEDBACK
+// -----------------
+// "That took longer / quicker" sits inside the duration readout: a 14px glyph
+// beside 15px text, so the button itself was a ~16px target — well under the
+// 44px a thumb needs. The glyph stays small, the hit area does not: the button
+// grows to 44px tall and cancels most of that with negative vertical margins,
+// so the row keeps its height and the target spills into the row's padding.
+.duration-feedback-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.duration-feedback {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+// Dragging the readout changes the estimate. On touch the same horizontal
+// gesture is a page scroll (or the row's swipe-to-done), so the handle claims
+// horizontal moves and only lets vertical pans through to the scroller.
+.duration-drag-handle {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .additional-info {
   display: block;
   // required as sort of a clearfix (fixes padding issue)

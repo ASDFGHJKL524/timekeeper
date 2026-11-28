@@ -53,6 +53,7 @@ import {
 import { TaskRepeatCfgEffects } from '../features/task-repeat-cfg/store/task-repeat-cfg.effects';
 import { TaskRepeatCleanupEffects } from '../features/task-repeat-cfg/store/task-repeat-cleanup.effects';
 import { TaskDueEffects } from '../features/tasks/store/task-due.effects';
+import { AutoEstimateEffects } from '../features/tasks/store/auto-estimate.effects';
 import { TASK_FEATURE_NAME, taskReducer } from '../features/tasks/store/task.reducer';
 import { TaskInternalEffects } from '../features/tasks/store/task-internal.effects';
 import { TaskRelatedModelEffects } from '../features/tasks/store/task-related-model.effects';
@@ -164,6 +165,7 @@ import { ReducerFailureSnackEffects } from './meta/reducer-failure-snack.effects
       RecentlyDeletedEffects,
       ShortSyntaxEffects,
       TaskDueEffects,
+      AutoEstimateEffects,
       ...(IS_ELECTRON ? [TaskElectronEffects] : []),
     ]),
 

@@ -108,6 +108,11 @@ import { TaskPriorityIndicatorComponent } from '../task-priority-indicator/task-
 import { ProgressBarComponent } from '../../../ui/progress-bar/progress-bar.component';
 import { TaskListComponent } from '../task-list/task-list.component';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
+import { DurationDragDirective } from '../estimation/duration-drag.directive';
+import {
+  durationAfterFeedback,
+  EstimateFeedback,
+} from '../estimation/duration-drag.util';
 import { ShortPlannedAtPipe } from '../../../ui/pipes/short-planned-at.pipe';
 import { LocalDateStrPipe } from '../../../ui/pipes/local-date-str.pipe';
 import { LocaleDatePipe } from '../../../ui/pipes/locale-date.pipe';
@@ -186,6 +191,7 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
     MatMenu,
     MatMenuContent,
     MatMenuItem,
+    DurationDragDirective,
     MsToStringPipe,
     LocalDateStrPipe,
     TranslatePipe,
@@ -1136,6 +1142,24 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
       return;
     }
     this.estimateTime();
+  }
+
+  /** A horizontal drag on the duration readout: the user set a new estimate. */
+  onDurationDragged(ms: number): void {
+    this._taskService.update(this.task().id, { timeEstimate: ms });
+  }
+
+  /**
+   * "That took longer / quicker than you said" — nudges the estimate by one
+   * step so the next plan is closer, without opening the estimate dialog.
+   */
+  onDurationFeedback(feedback: EstimateFeedback, event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const task = this.task();
+    this._taskService.update(task.id, {
+      timeEstimate: durationAfterFeedback(task.timeEstimate, feedback),
+    });
   }
 
   estimateTime(): void {
