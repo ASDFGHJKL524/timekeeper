@@ -383,17 +383,30 @@ schedule-tray {
   }
 }
 
-// The forecast for the hour, under its label. Absolutely positioned on purpose:
-// the label is nudged onto the hour line (`top: -0.7em` above) and adding a
-// second line in flow would push it off that line. This way the label keeps its
-// alignment and the temperature sits just under the line, inside the row.
+// The forecast for the hour, under its label: a sky icon and the temperature.
+// Absolutely positioned on purpose: the label is nudged onto the hour line
+// (`top: -0.7em` above) and adding a second line in flow would push it off that
+// line. This way the label keeps its alignment and the reading sits just under
+// the line, inside the row.
 .hour-temp {
   position: absolute;
   top: 100%;
   right: 6px; // == .time's padding-right: keeps the two lines right-aligned
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
   font-size: 85%;
   line-height: 1;
   opacity: 0.75;
+  white-space: nowrap;
+}
+
+// Same size as the text it sits next to; mat-icon defaults to 24px.
+.hour-temp-icon {
+  font-size: 11px;
+  width: 11px;
+  height: 11px;
+  line-height: 11px;
 }
 
 // Background strip behind the time column. Only shown in horizontal-scroll mode
