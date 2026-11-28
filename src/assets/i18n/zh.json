@@ -3210,6 +3210,7 @@
     "EML_TOO_LARGE": "该邮件文件过大，无法导入。",
     "ENTER_FOCUS_MODE": "进入专注模式",
     "FEATURE_DISABLED_SNACK": "\"{{featureName}}\"已禁用。在应用功能设置中重新启用。",
+    "GO_TO_TIMELINE": "回到时间轴",
     "GO_TO_TASK_LIST": "转到任务列表",
     "HABITS": "习惯",
     "HELP": "帮助",

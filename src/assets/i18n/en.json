@@ -3226,6 +3226,7 @@
     "EML_TOO_LARGE": "That email file is too large to import.",
     "ENTER_FOCUS_MODE": "Enter focus mode",
     "FEATURE_DISABLED_SNACK": "\"{{featureName}}\" disabled. Re-enable in App Features settings.",
+    "GO_TO_TIMELINE": "Back to the timeline",
     "GO_TO_TASK_LIST": "Go to task list",
     "HABITS": "Habits",
     "HELP": "Help",

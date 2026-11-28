@@ -48,6 +48,8 @@ import { TagService } from '../../../features/tag/tag.service';
 import { openWorkContextSettingsWithErrorHandling } from '../../../features/work-context/dialog-work-context-settings/open-work-context-settings-dialog';
 import { LayoutService } from '../../layout/layout.service';
 import { SnackService } from '../../../core/snack/snack.service';
+import { WeatherService } from '../../../features/schedule/weather/weather.service';
+import { TODAY_TAG } from '../../../features/tag/tag.const';
 
 @Component({
   selector: 'page-title',
@@ -76,9 +78,11 @@ import { SnackService } from '../../../core/snack/snack.service';
         [matTooltip]="
           (viewBoard()
             ? T.F.BOARDS.V.EDIT_BOARD
-            : isWorkViewPage()
-              ? T.MH.SETTINGS
-              : T.MH.GO_TO_TASK_LIST
+            : this.isTodayContext()
+              ? T.MH.GO_TO_TIMELINE
+              : isWorkViewPage()
+                ? T.MH.SETTINGS
+                : T.MH.GO_TO_TASK_LIST
           ) | translate
         "
         class="page-title"
@@ -106,7 +110,7 @@ import { SnackService } from '../../../core/snack/snack.service';
             class="page-title-icon"
             [class.page-title-icon--emoji]="isContextEmojiIcon()"
             [style.color]="contextIconColor()"
-            >{{ contextIcon() }}</mat-icon
+            >{{ titleIcon() }}</mat-icon
           >
         }
         <span class="page-title-text">{{ displayTitle() }}</span>
@@ -635,6 +639,24 @@ export class PageTitleComponent {
   /** The title is a button (not a link) on a view page and on a task list. */
   opensDialog = computed(() => !!this.viewBoard() || this.isWorkViewPage());
 
+  private readonly _weather = inject(WeatherService);
+
+  /**
+   * The Today list is one tap away from the timeline, and its icon is the one
+   * place a whole day fits: the day's own sky, not the tag's static sun.
+   */
+  readonly isTodayContext = computed(() => this.activeWorkContext()?.id === TODAY_TAG.id);
+
+  readonly titleIcon = computed(() => {
+    if (this.isTodayContext()) {
+      const icon = this._weather.todayIcon();
+      if (icon) {
+        return icon;
+      }
+    }
+    return this.contextIcon();
+  });
+
   /**
    * Click, Enter or Space on the title: opens the editor on a view page or
    * settings on a task-list page; elsewhere the router link navigates.
@@ -644,6 +666,13 @@ export class PageTitleComponent {
     if (!board) {
       if (this.isWorkViewPage()) {
         ev?.preventDefault();
+        // Fork: on today's task list the title is the way back to the day's
+        // timeline — the app's home — not another settings dialog. Today's
+        // own settings stay one tap away in the ⋮ menu.
+        if (this.isTodayContext()) {
+          void this._router.navigate(['/schedule']);
+          return;
+        }
         void this._openContextSettings();
       }
       return;

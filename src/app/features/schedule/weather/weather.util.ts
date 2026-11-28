@@ -113,5 +113,30 @@ export const weatherIconName = (code: number, isDay: boolean): string => {
   return 'cloud';
 };
 
+/**
+ * The one icon that stands for a whole day: the most notable sky between
+ * morning and evening, because "it rained at four" matters more on a calendar
+ * header than the hours it did not. Returns null when the day has no reading.
+ */
+export const summarizeDayIcon = (hours: readonly WeatherHour[]): string | null => {
+  if (!hours.length) {
+    return null;
+  }
+  const rank = (code: number): number => {
+    if (code >= 95) return 6; // thunder
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 5; // snow
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 4; // rain
+    if (code === 45 || code === 48) return 3; // fog
+    if (code === 3) return 2; // overcast
+    if (code === 1 || code === 2) return 1; // partly cloudy
+    return 0; // clear or unknown
+  };
+  const worst = hours.reduce(
+    (best, hour) => (rank(hour.code) > rank(best.code) ? hour : best),
+    hours[0],
+  );
+  return weatherIconName(worst.code, true);
+};
+
 /** Whole degrees the way a clock face shows them: 11.6 -> "12°", -0.4 -> "0°". */
 export const formatTemperature = (celsius: number): string => `${Math.round(celsius)}°`;

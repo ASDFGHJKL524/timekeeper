@@ -1,6 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { LS } from '../../../core/persistence/storage-keys.const';
-import { parseHourlyWeather, WeatherHour } from './weather.util';
+import { parseHourlyWeather, summarizeDayIcon, WeatherHour } from './weather.util';
 
 /** Weather is decoration: it is not worth a request per minute. */
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -63,6 +63,28 @@ export class WeatherService {
   private readonly _hourly = signal<Readonly<Record<string, WeatherHour>>>({});
   /** `YYYY-MM-DDTHH` -> hour of weather, as the API reports it (local wall clock). */
   readonly hourly = this._hourly.asReadonly();
+
+  /**
+   * One icon for the whole of today, for places that show a day rather than an
+   * hour (the header title of the task list).
+   */
+  readonly todayIcon = computed<string | null>(() => {
+    const byHour = this._hourly();
+    const today = new Date();
+    const dayPrefix =
+      `${today.getFullYear()}-` +
+      `${String(today.getMonth() + 1).padStart(2, '0')}-` +
+      `${String(today.getDate()).padStart(2, '0')}`;
+    const hours: WeatherHour[] = [];
+    for (let hour = 8; hour <= 20; hour++) {
+      const key = `${dayPrefix}T${String(hour).padStart(2, '0')}`;
+      const reading = byHour[key];
+      if (reading) {
+        hours.push(reading);
+      }
+    }
+    return summarizeDayIcon(hours);
+  });
 
   private _isStarted = false;
 

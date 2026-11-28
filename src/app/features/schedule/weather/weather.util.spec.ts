@@ -1,6 +1,7 @@
 import {
   formatTemperature,
   parseHourlyWeather,
+  summarizeDayIcon,
   weatherHourKey,
   weatherIconName,
 } from './weather.util';
@@ -100,6 +101,30 @@ describe('weatherIconName', () => {
   it('falls back to a cloud rather than to nothing', () => {
     expect(weatherIconName(-1, true)).toBe('cloud');
     expect(weatherIconName(42, false)).toBe('cloud');
+  });
+});
+
+describe('summarizeDayIcon', () => {
+  const hour = (code: number): { temperature: number; code: number; isDay: boolean } => ({
+    temperature: 10,
+    code,
+    isDay: true,
+  });
+
+  it('says nothing when the day has no reading', () => {
+    expect(summarizeDayIcon([])).toBeNull();
+  });
+
+  it('takes the most notable sky of the day, not the most common one', () => {
+    expect(summarizeDayIcon([hour(0), hour(0), hour(61), hour(0)])).toBe('rainy');
+    expect(summarizeDayIcon([hour(0), hour(0), hour(1)])).toBe('partly_cloudy_day');
+    expect(summarizeDayIcon([hour(3), hour(3), hour(3)])).toBe('cloud');
+  });
+
+  it('lets the loudest weather win', () => {
+    expect(summarizeDayIcon([hour(61), hour(95)])).toBe('thunderstorm');
+    expect(summarizeDayIcon([hour(3), hour(71)])).toBe('ac_unit');
+    expect(summarizeDayIcon([hour(45), hour(2)])).toBe('foggy');
   });
 });
 
