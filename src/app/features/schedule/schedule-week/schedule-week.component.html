@@ -90,12 +90,15 @@
   <div class="time-column-bg"></div>
 
   <!-- Time -->
-  @for (time of times(); track $index) {
+  @for (row of hourRows(); track $index) {
     <div
       class="time"
       style="grid-row: {{ $index * FH + 1 }}"
     >
-      {{ time }}
+      {{ row.time }}
+      @if (row.temperature) {
+        <span class="hour-temp">{{ row.temperature }}</span>
+      }
     </div>
   }
 

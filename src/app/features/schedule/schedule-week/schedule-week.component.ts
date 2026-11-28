@@ -42,6 +42,8 @@ import { truncate } from '../../../util/truncate';
 import { LS } from '../../../core/persistence/storage-keys.const';
 import { CalendarEventActionsService } from '../../calendar-integration/calendar-event-actions.service';
 import { TaskCopy } from '../../tasks/task.model';
+import { formatTemperature, weatherHourKey } from '../weather/weather.util';
+import { WeatherService } from '../weather/weather.service';
 
 const D_HOURS = 24;
 const DEFAULT_ROW_HEIGHT_PX = 9;
@@ -88,6 +90,7 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
   private _dateTimeFormatService = inject(DateTimeFormatService);
   private _translateService = inject(TranslateService);
   private _calendarEventActions = inject(CalendarEventActionsService);
+  private readonly _weather = inject(WeatherService);
 
   isInPanel = input<boolean>(false);
   isHorizontalScrollMode = input<boolean>(false);
@@ -142,6 +145,41 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.rowsByNr.map((_, hourIndex) => {
       const date = new Date(2000, 0, 1, hourIndex, 0, 0);
       return formatter.format(date);
+    });
+  });
+
+  /**
+   * Hour rows carry the label and, when the day's forecast is known, its
+   * temperature. One column of hour labels describes one day; a week grid
+   * shares that column across five days, so a temperature there would be right
+   * for one column and wrong for the rest — show none instead.
+   */
+  private readonly _dayTemperatures = computed<Record<number, number>>(() => {
+    const days = this.daysToShow();
+    if (days.length !== 1) {
+      return {};
+    }
+    const byHour = this._weather.hourly();
+    const temperatures: Record<number, number> = {};
+    for (let hour = 0; hour < D_HOURS; hour++) {
+      const celsius = byHour[weatherHourKey(days[0], hour)];
+      if (celsius !== undefined) {
+        temperatures[hour] = celsius;
+      }
+    }
+    return temperatures;
+  });
+
+  // Formatting happens here instead of in the template: this block re-renders
+  // with every visible grid, and a formatter call per cell per pass is waste.
+  readonly hourRows = computed<{ time: string; temperature: string | null }[]>(() => {
+    const temperatures = this._dayTemperatures();
+    return this.times().map((time, hour) => {
+      const celsius = temperatures[hour];
+      return {
+        time,
+        temperature: celsius === undefined ? null : formatTemperature(celsius),
+      };
     });
   });
 
@@ -364,6 +402,9 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
     this.endOfDayColRowStart.set(workStartEnd?.workStartRow || D_HOURS * 0.5 * FH);
     // Provide the live days signal so the drag service can map drops to columns.
     this._service.setDaysToShowAccessor(() => this.daysToShow() || []);
+    // Cached on the device after the first answer; the row simply stays empty
+    // until (or unless) one arrives.
+    this._weather.ensureLoaded();
   }
 
   ngAfterViewInit(): void {

@@ -375,7 +375,25 @@ schedule-tray {
   // To prevent overlapsing first time ("00:00") by .week-header
   &:first-of-type {
     height: 5px;
+
+    // Its cell is 5px tall: a second line would spill into the next hour.
+    .hour-temp {
+      display: none;
+    }
   }
+}
+
+// The forecast for the hour, under its label. Absolutely positioned on purpose:
+// the label is nudged onto the hour line (`top: -0.7em` above) and adding a
+// second line in flow would push it off that line. This way the label keeps its
+// alignment and the temperature sits just under the line, inside the row.
+.hour-temp {
+  position: absolute;
+  top: 100%;
+  right: 6px; // == .time's padding-right: keeps the two lines right-aligned
+  font-size: 85%;
+  line-height: 1;
+  opacity: 0.75;
 }
 
 // Background strip behind the time column. Only shown in horizontal-scroll mode

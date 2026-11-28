@@ -74,6 +74,10 @@ export enum LS {
 
   SELECTED_TIME_VIEW = 'SELECTED_TIME_VIEW',
   SCHEDULE_WEEK_ROW_HEIGHT = 'SUP_SCHEDULE_WEEK_ROW_HEIGHT',
+  // Device-local weather for the hour rows: the coordinates the user granted
+  // (never synced) and the last Open-Meteo answer with its fetch time.
+  WEATHER_COORDS = 'SUP_WEATHER_COORDS',
+  WEATHER_CACHE = 'SUP_WEATHER_CACHE',
 
   CAL_EVENTS_CACHE = 'SUP_CAL_EVENTS_CACHE',
   CALENDER_EVENTS_SKIPPED_TODAY = 'SUP_CALENDER_EVENTS_SKIPPED_TODAY',
