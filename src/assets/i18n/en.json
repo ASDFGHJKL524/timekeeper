@@ -1100,8 +1100,12 @@
       "S_REMINDER_ERR": "Error for reminder interface"
     },
     "SCHEDULE": {
-      "AUTO_SCHEDULE": "Auto-schedule tasks",
-      "AUTO_SCHEDULE_CONFIRM": "Schedule {{count}} tasks",
+      "WORK_HOURS": "Working hours",
+    "WORK_HOURS_INVALID": "Use a time like 09:30.",
+    "WORK_HOURS_ORDER": "The end has to be after the start.",
+    "AUTO_SCHEDULE": "Auto-schedule tasks",
+      "AUTO_SCHEDULE_BREAK": "Break",
+    "AUTO_SCHEDULE_CONFIRM": "Schedule {{count}} tasks",
       "AUTO_SCHEDULE_DONE": "Scheduled {{count}} tasks",
       "AUTO_SCHEDULE_EMPTY": "Nothing to schedule",
       "AUTO_SCHEDULE_UNPLACED": "No room left in the next 7 days ({{count}})",

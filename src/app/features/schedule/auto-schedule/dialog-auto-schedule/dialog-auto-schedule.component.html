@@ -4,10 +4,19 @@
   <mat-dialog-content>
     @if (rows.length) {
       <ul class="plan-list">
-        @for (row of rows; track row.taskId) {
-          <li class="plan-row">
+        @for (row of rows; track row.key) {
+          <li
+            class="plan-row"
+            [class.is-break]="row.isBreak"
+          >
             <span class="when">{{ row.dayLabel }} {{ row.timeLabel }}</span>
-            <span class="what">{{ row.title }}</span>
+            <span class="what">
+              @if (row.isBreak) {
+                {{ T.F.SCHEDULE.AUTO_SCHEDULE_BREAK | translate }}
+              } @else {
+                {{ row.title }}
+              }
+            </span>
           </li>
         }
       </ul>
@@ -18,8 +27,7 @@
     @if (data.unplaced.length) {
       <p class="unplaced-heading">
         {{
-          T.F.SCHEDULE.AUTO_SCHEDULE_UNPLACED
-            | translate: { count: data.unplaced.length }
+          T.F.SCHEDULE.AUTO_SCHEDULE_UNPLACED | translate: { count: data.unplaced.length }
         }}
       </p>
       <ul class="unplaced-list">
@@ -31,7 +39,11 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="cancel()">
+    <button
+      mat-button
+      type="button"
+      (click)="cancel()"
+    >
       {{ T.G.CANCEL | translate }}
     </button>
     <button
@@ -41,7 +53,7 @@
       [disabled]="!rows.length"
       (click)="confirm()"
     >
-      {{ T.F.SCHEDULE.AUTO_SCHEDULE_CONFIRM | translate: { count: rows.length } }}
+      {{ T.F.SCHEDULE.AUTO_SCHEDULE_CONFIRM | translate: { count: taskCount } }}
     </button>
   </mat-dialog-actions>
 </div>

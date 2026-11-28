@@ -15,6 +15,8 @@ import { HiddenCalendarProvidersService } from '../../calendar-integration/hidde
 import { PlannerActions } from '../../planner/store/planner.actions';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { anchorContextNow } from '../anchor-context-now';
+import { insertBreaks, PlannedBreak } from './auto-schedule-breaks.util';
+import { WorkHoursService } from '../work-hours/work-hours.service';
 
 export interface AutoScheduleItem {
   taskId: string;
@@ -26,6 +28,8 @@ export interface AutoScheduleItem {
 export interface AutoSchedulePreview {
   /** What would be written, in the order the day layout produced it. */
   items: AutoScheduleItem[];
+  /** Rests the plan keeps free: the day has to be workable, not just full. */
+  breaks: PlannedBreak[];
   /** Tasks the projection had no room left for. */
   unplaced: { taskId: string; title: string }[];
 }
@@ -160,6 +164,7 @@ export class AutoScheduleService {
   private readonly _taskSchedulingService = inject(TaskSchedulingService);
   private readonly _calendarIntegrationService = inject(CalendarIntegrationService);
   private readonly _hiddenCalendarProviders = inject(HiddenCalendarProvidersService);
+  private readonly _workHours = inject(WorkHoursService);
 
   private readonly _timelineTasks = toSignal(this._store.select(selectTimelineTasks));
   private readonly _taskRepeatCfgs = toSignal(
@@ -179,12 +184,12 @@ export class AutoScheduleService {
   buildPreview(): AutoSchedulePreview {
     const timelineTasks = this._timelineTasks();
     if (!timelineTasks) {
-      return { items: [], unplaced: [] };
+      return { items: [], breaks: [], unplaced: [] };
     }
 
     const daysToShow = this._scheduleService.getDaysToShow(this.daysToFill);
     if (!daysToShow.length) {
-      return { items: [], unplaced: [] };
+      return { items: [], breaks: [], unplaced: [] };
     }
 
     const realNow = Date.now();
@@ -213,21 +218,49 @@ export class AutoScheduleService {
     const { placements, unplacedTaskIds } = collectPlacements(days);
     const byId = new Map(orderedUnPlanned.map((task) => [task.id, task]));
 
+    const rawItems = placements.map((placement) => {
+      const task = byId.get(placement.taskId);
+      const duration = Math.max(task?.timeEstimate || 0, MIN_BLOCK_MS);
+      return {
+        taskId: placement.taskId,
+        title: task?.title ?? placement.taskId,
+        start: placement.start,
+        end: placement.start + duration,
+      };
+    });
+
+    // The projection packs the day as tightly as it fits. Re-anchor it with
+    // rest so the result is a day someone can work, not just a full one.
+    // The user's own working hours are the frame the plan may use; without
+    // them the day's own bounds apply.
+    const window = this._workHours.currentWindow();
+    const dayStart = window
+      ? new Date(new Date(realNow).setHours(window.startHour, 0, 0, 0)).getTime()
+      : undefined;
+    const dayEnd = window
+      ? new Date(new Date(realNow).setHours(window.endHour, 0, 0, 0)).getTime()
+      : undefined;
+    const withBreaks = insertBreaks({ items: rawItems, now: realNow, dayStart, dayEnd });
+    const byTaskId = new Map(rawItems.map((item) => [item.taskId, item]));
+
     return {
-      items: placements.map((placement) => {
-        const task = byId.get(placement.taskId);
-        const duration = Math.max(task?.timeEstimate || 0, MIN_BLOCK_MS);
-        return {
-          taskId: placement.taskId,
-          title: task?.title ?? placement.taskId,
-          start: placement.start,
-          end: placement.start + duration,
-        };
-      }),
-      unplaced: unplacedTaskIds.map((taskId) => ({
-        taskId,
-        title: byId.get(taskId)?.title ?? taskId,
+      items: withBreaks.items.map((placed) => ({
+        taskId: placed.taskId,
+        title: byTaskId.get(placed.taskId)?.title ?? placed.taskId,
+        start: placed.start,
+        end: placed.end,
       })),
+      breaks: withBreaks.breaks,
+      unplaced: [
+        ...unplacedTaskIds.map((taskId) => ({
+          taskId,
+          title: byId.get(taskId)?.title ?? taskId,
+        })),
+        ...withBreaks.unplacedTaskIds.map((taskId) => ({
+          taskId,
+          title: byId.get(taskId)?.title ?? taskId,
+        })),
+      ],
     };
   }
 

@@ -1097,8 +1097,12 @@
       "S_REMINDER_ERR": "提醒界面的错误"
     },
     "SCHEDULE": {
-      "AUTO_SCHEDULE": "自动排程",
-      "AUTO_SCHEDULE_CONFIRM": "排入 {{count}} 个任务",
+      "WORK_HOURS": "工作时间",
+    "WORK_HOURS_INVALID": "时间格式要像 09:30。",
+    "WORK_HOURS_ORDER": "结束时间必须晚于开始时间。",
+    "AUTO_SCHEDULE": "自动排程",
+      "AUTO_SCHEDULE_BREAK": "休息",
+    "AUTO_SCHEDULE_CONFIRM": "排入 {{count}} 个任务",
       "AUTO_SCHEDULE_DONE": "已排入 {{count}} 个任务",
       "AUTO_SCHEDULE_EMPTY": "没有可排程的任务",
       "AUTO_SCHEDULE_UNPLACED": "未来 7 天放不下（{{count}} 个）",
