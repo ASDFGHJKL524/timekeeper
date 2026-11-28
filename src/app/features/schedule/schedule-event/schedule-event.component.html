@@ -57,11 +57,9 @@
   @if (
     se().type === SVEType.ScheduledTask || se().type === SVEType.ScheduledRepeatProjection
   ) {
-    <div class="time-badge">
-      {{ scheduledClockStr() }}
-      @if (durationStr()) {
-        <span class="time-badge-duration">{{ durationStr() }}</span>
-      }
+    <div class="time-badge time-badge--range">
+      <span class="time-badge-start">{{ scheduledClockStr() }}</span>
+      <span class="time-badge-end">{{ endClockStr() }}</span>
     </div>
   }
 </div>

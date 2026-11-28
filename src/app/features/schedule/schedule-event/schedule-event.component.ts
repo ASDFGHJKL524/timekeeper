@@ -180,6 +180,14 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
     return msToString(ms, false, true);
   });
 
+  /** The clock time the block ends at — the second line of the badge. */
+  readonly endClockStr = computed(() => {
+    const evt = this.se();
+    const is12Hour = !this._dateTimeFormatService.is24HourFormat();
+    const endHours = evt.startHours + evt.timeLeftInHours;
+    return getClockStringFromHours(is12Hour && endHours > 12 ? endHours - 12 : endHours);
+  });
+
   readonly scheduledClockStr = computed(() => {
     const evt = this.se();
     const is12Hour = !this._dateTimeFormatService.is24HourFormat();
@@ -285,6 +293,11 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
 
     if (evt.isBeyondBudget) {
       addClass += ' is-beyond-budget';
+    }
+
+    // A finished task stays visible as a faded record of the day.
+    if (this.task()?.isDone) {
+      addClass += ' isDone';
     }
 
     return evt.type + '  ' + addClass;

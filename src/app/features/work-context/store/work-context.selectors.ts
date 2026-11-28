@@ -419,7 +419,10 @@ export const selectTimelineTasks = createSelector(
   } => {
     const allPlannedTasks: TaskWithDueTime[] = [];
     activeTaskMap.forEach((t) => {
-      if (!t.isDone && t.dueWithTime) {
+      // Done tasks keep their slot: the timeline is also the record of what
+      // was done that day, and a task vanishing on completion makes the record
+      // useless. The renderer fades them instead of hiding them.
+      if (t.dueWithTime) {
         allPlannedTasks.push(t as TaskWithDueTime);
       }
     });
