@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { LS } from '../../../core/persistence/storage-keys.const';
-import { parseHourlyTemperatures } from './weather.util';
+import { parseHourlyWeather, WeatherHour } from './weather.util';
 
 /** Weather is decoration: it is not worth a request per minute. */
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -16,8 +16,13 @@ interface CachedCoordinates {
 
 interface CachedWeather {
   fetchedAt: number;
-  temperatures: Record<string, number>;
+  hours: Record<string, WeatherHour>;
 }
+
+const isWeatherHour = (value: unknown): value is WeatherHour =>
+  !!value &&
+  typeof value === 'object' &&
+  Number.isFinite((value as WeatherHour).temperature);
 
 const readJson = <T>(key: string): T | null => {
   try {
@@ -55,8 +60,8 @@ const isFreshCoordinates = (
  */
 @Injectable({ providedIn: 'root' })
 export class WeatherService {
-  private readonly _hourly = signal<Readonly<Record<string, number>>>({});
-  /** `YYYY-MM-DDTHH` -> °C, as the API reports them (local wall clock). */
+  private readonly _hourly = signal<Readonly<Record<string, WeatherHour>>>({});
+  /** `YYYY-MM-DDTHH` -> hour of weather, as the API reports it (local wall clock). */
   readonly hourly = this._hourly.asReadonly();
 
   private _isStarted = false;
@@ -82,12 +87,12 @@ export class WeatherService {
       if (!coordinates) {
         return;
       }
-      const temperatures = await this._fetchTemperatures(coordinates);
-      if (!temperatures) {
+      const hours = await this._fetchWeather(coordinates);
+      if (!hours) {
         return;
       }
-      this._hourly.set(temperatures);
-      this._writeCache(temperatures);
+      this._hourly.set(hours);
+      this._writeCache(hours);
     } catch {
       // Optional by design: a missing forecast must not surface an error.
     }
@@ -135,40 +140,46 @@ export class WeatherService {
     });
   }
 
-  private async _fetchTemperatures(
+  private async _fetchWeather(
     coordinates: Pick<CachedCoordinates, 'latitude' | 'longitude'>,
-  ): Promise<Record<string, number> | null> {
+  ): Promise<Record<string, WeatherHour> | null> {
     const url =
       'https://api.open-meteo.com/v1/forecast' +
       `?latitude=${coordinates.latitude}` +
       `&longitude=${coordinates.longitude}` +
       // A week, so swiping to tomorrow or next Friday still has a reading;
       // the answer is cached for all of it either way.
-      '&hourly=temperature_2m&timezone=auto&forecast_days=7';
+      '&hourly=temperature_2m,weather_code,is_day' +
+      '&timezone=auto&forecast_days=7';
 
     const response = await fetch(url);
     if (!response.ok) {
       return null;
     }
-    const temperatures = parseHourlyTemperatures(await response.json());
-    return Object.keys(temperatures).length ? temperatures : null;
+    const hours = parseHourlyWeather(await response.json());
+    return Object.keys(hours).length ? hours : null;
   }
 
-  private _readCache(): Record<string, number> | null {
+  private _readCache(): Record<string, WeatherHour> | null {
     const cached = readJson<CachedWeather>(LS.WEATHER_CACHE);
-    if (!cached || !cached.temperatures) {
+    if (!cached || !cached.hours || typeof cached.hours !== 'object') {
       return null;
     }
     if (Date.now() - cached.fetchedAt > CACHE_TTL_MS) {
       return null;
     }
-    return cached.temperatures;
+    // An entry written by the temperature-only build has plain numbers here;
+    // refetch instead of rendering half a reading.
+    if (!Object.values(cached.hours).every(isWeatherHour)) {
+      return null;
+    }
+    return cached.hours;
   }
 
-  private _writeCache(temperatures: Record<string, number>): void {
+  private _writeCache(hours: Record<string, WeatherHour>): void {
     writeJson(LS.WEATHER_CACHE, {
       fetchedAt: Date.now(),
-      temperatures,
+      hours,
     } satisfies CachedWeather);
   }
 }

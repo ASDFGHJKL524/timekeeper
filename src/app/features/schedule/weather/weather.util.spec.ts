@@ -1,7 +1,8 @@
 import {
   formatTemperature,
-  parseHourlyTemperatures,
+  parseHourlyWeather,
   weatherHourKey,
+  weatherIconName,
 } from './weather.util';
 
 describe('weatherHourKey', () => {
@@ -12,51 +13,93 @@ describe('weatherHourKey', () => {
   });
 });
 
-describe('parseHourlyTemperatures', () => {
+describe('parseHourlyWeather', () => {
   const answer = {
     hourly: {
       time: ['2026-11-28T00:00', '2026-11-28T01:00', '2026-11-29T00:00'],
       temperature_2m: [-1.4, 2.6, 5],
+      weather_code: [0, 61, 3],
+      is_day: [0, 1, 1],
     },
   };
-  const hour = (dayStr: string, index: number): number | undefined =>
-    parseHourlyTemperatures(answer)[weatherHourKey(dayStr, index)];
+  const at = (
+    dayStr: string,
+    hour: number,
+  ): ReturnType<typeof parseHourlyWeather>[string] =>
+    parseHourlyWeather(answer)[weatherHourKey(dayStr, hour)];
 
-  it('keeps every reading, keyed by day and hour', () => {
-    expect(hour('2026-11-28', 0)).toBe(-1.4);
-    expect(hour('2026-11-28', 1)).toBe(2.6);
-    expect(hour('2026-11-29', 0)).toBe(5);
-    expect(Object.keys(parseHourlyTemperatures(answer)).length).toBe(3);
+  it('keeps temperature, code and day flag per hour', () => {
+    expect(at('2026-11-28', 0)).toEqual({ temperature: -1.4, code: 0, isDay: false });
+    expect(at('2026-11-28', 1)).toEqual({ temperature: 2.6, code: 61, isDay: true });
+    expect(at('2026-11-29', 0)).toEqual({ temperature: 5, code: 3, isDay: true });
+    expect(Object.keys(parseHourlyWeather(answer)).length).toBe(3);
   });
 
-  it('drops null readings instead of turning them into 0°C', () => {
-    const parsed = parseHourlyTemperatures({
+  it('drops a reading with no usable temperature instead of inventing 0°C', () => {
+    const parsed = parseHourlyWeather({
       hourly: {
         time: ['2026-11-28T00:00', '2026-11-28T01:00'],
         temperature_2m: [null, 4],
       },
     });
     expect(parsed[weatherHourKey('2026-11-28', 0)]).toBeUndefined();
-    expect(parsed[weatherHourKey('2026-11-28', 1)]).toBe(4);
+    expect(parsed[weatherHourKey('2026-11-28', 1)]).toEqual({
+      temperature: 4,
+      code: -1,
+      isDay: true,
+    });
   });
 
-  it('stops at the shorter of the two arrays', () => {
-    const parsed = parseHourlyTemperatures({
-      hourly: { time: ['2026-11-28T00:00'], temperature_2m: [1, 2, 3] },
+  it('keeps the temperature when the sky is missing, with an unknown code', () => {
+    const parsed = parseHourlyWeather({
+      hourly: { time: ['2026-11-28T00:00'], temperature_2m: [7] },
     });
-    expect(parsed[weatherHourKey('2026-11-28', 0)]).toBe(1);
-    expect(Object.keys(parsed).length).toBe(1);
+    expect(parsed[weatherHourKey('2026-11-28', 0)]?.code).toBe(-1);
+  });
+
+  it('treats a missing is_day as daytime', () => {
+    const parsed = parseHourlyWeather({
+      hourly: {
+        time: ['2026-11-28T00:00'],
+        temperature_2m: [7],
+        weather_code: [0],
+      },
+    });
+    expect(parsed[weatherHourKey('2026-11-28', 0)]?.isDay).toBe(true);
   });
 
   it('survives a shape it does not recognize', () => {
-    expect(parseHourlyTemperatures(null)).toEqual({});
-    expect(parseHourlyTemperatures({})).toEqual({});
-    expect(parseHourlyTemperatures({ hourly: { time: 'nope' } })).toEqual({});
+    expect(parseHourlyWeather(null)).toEqual({});
+    expect(parseHourlyWeather({})).toEqual({});
+    expect(parseHourlyWeather({ hourly: { time: 'nope' } })).toEqual({});
     expect(
-      parseHourlyTemperatures({
+      parseHourlyWeather({
         hourly: { time: ['nope'], temperature_2m: [3] },
       }),
     ).toEqual({});
+  });
+});
+
+describe('weatherIconName', () => {
+  it('uses day and night variants for clear and partly cloudy skies', () => {
+    expect(weatherIconName(0, true)).toBe('wb_sunny');
+    expect(weatherIconName(0, false)).toBe('bedtime');
+    expect(weatherIconName(2, true)).toBe('partly_cloudy_day');
+    expect(weatherIconName(2, false)).toBe('nightlight');
+  });
+
+  it('maps the wet and cold codes', () => {
+    expect(weatherIconName(3, true)).toBe('cloud');
+    expect(weatherIconName(45, true)).toBe('foggy');
+    expect(weatherIconName(61, true)).toBe('rainy');
+    expect(weatherIconName(71, true)).toBe('ac_unit');
+    expect(weatherIconName(81, true)).toBe('umbrella');
+    expect(weatherIconName(95, true)).toBe('thunderstorm');
+  });
+
+  it('falls back to a cloud rather than to nothing', () => {
+    expect(weatherIconName(-1, true)).toBe('cloud');
+    expect(weatherIconName(42, false)).toBe('cloud');
   });
 });
 

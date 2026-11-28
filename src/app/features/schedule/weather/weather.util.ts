@@ -1,13 +1,23 @@
 /**
- * The Open-Meteo hourly answer is two parallel arrays — a wall-clock timestamp
- * per entry and a temperature per entry — so it is read here, once, into a
- * lookup the schedule row can use without any per-row parsing.
+ * The Open-Meteo hourly answer is a set of parallel arrays — a wall-clock
+ * timestamp per entry plus one array per field — so it is read here, once, into
+ * a lookup the schedule row can use without any per-row parsing.
  */
 export interface OpenMeteoForecastResponse {
   hourly?: {
     time?: unknown;
     temperature_2m?: unknown;
+    weather_code?: unknown;
+    is_day?: unknown;
   };
+}
+
+/** One hour of weather, as much as the time column can show. */
+export interface WeatherHour {
+  temperature: number;
+  /** WMO code, see {@link weatherIconName}. */
+  code: number;
+  isDay: boolean;
 }
 
 /** Open-Meteo returns local wall-clock time without a zone: "2026-11-28T09:00". */
@@ -18,13 +28,14 @@ export const weatherHourKey = (dayStr: string, hour: number): string =>
   `${dayStr}T${String(hour).padStart(2, '0')}`;
 
 /**
- * Flattens the answer into `YYYY-MM-DDTHH` -> °C.
+ * Flattens the answer into `YYYY-MM-DDTHH` -> weather.
  *
- * Anything malformed is dropped instead of defaulted: a missing reading has to
- * read as "no weather", because a 0°C that came from a parse failure is a lie
- * on the schedule.
+ * A reading without a usable temperature is dropped instead of defaulted: a
+ * 0°C that came from a parse failure is a lie on the schedule. A missing or
+ * unknown WMO code is not dropped — the temperature is still true — it just
+ * gets the generic cloud icon.
  */
-export const parseHourlyTemperatures = (json: unknown): Record<string, number> => {
+export const parseHourlyWeather = (json: unknown): Record<string, WeatherHour> => {
   if (!json || typeof json !== 'object') {
     return {};
   }
@@ -36,10 +47,11 @@ export const parseHourlyTemperatures = (json: unknown): Record<string, number> =
   if (!times || !temperatures) {
     return {};
   }
+  const codes = Array.isArray(hourly?.weather_code) ? hourly.weather_code : [];
+  const isDay = Array.isArray(hourly?.is_day) ? hourly.is_day : [];
 
-  const byHour: Record<string, number> = {};
-  const length = Math.min(times.length, temperatures.length);
-  for (let i = 0; i < length; i++) {
+  const byHour: Record<string, WeatherHour> = {};
+  for (let i = 0; i < times.length; i++) {
     const time = times[i];
     const temperature = temperatures[i];
     if (typeof time !== 'string') {
@@ -52,9 +64,53 @@ export const parseHourlyTemperatures = (json: unknown): Record<string, number> =
     if (!match) {
       continue;
     }
-    byHour[`${match[1]}T${match[2]}`] = temperature;
+    const code = codes[i];
+    byHour[`${match[1]}T${match[2]}`] = {
+      temperature,
+      code: typeof code === 'number' && Number.isFinite(code) ? code : -1,
+      // `is_day` is 1/0; treat anything else as day so the icon never goes
+      // blank just because the field was absent.
+      isDay: isDay[i] !== 0,
+    };
   }
   return byHour;
+};
+
+/**
+ * WMO weather code -> the Material icon the row draws. Only names that exist in
+ * `material-icons.const.ts` are used; an unknown code falls back to a cloud
+ * rather than to nothing, because a temperature without any sky reads worse
+ * than a slightly wrong icon.
+ */
+export const weatherIconName = (code: number, isDay: boolean): string => {
+  if (code === 0) {
+    return isDay ? 'wb_sunny' : 'bedtime';
+  }
+  if (code === 1 || code === 2) {
+    return isDay ? 'partly_cloudy_day' : 'nightlight';
+  }
+  if (code === 3) {
+    return 'cloud';
+  }
+  if (code === 45 || code === 48) {
+    return 'foggy';
+  }
+  if (code >= 51 && code <= 67) {
+    return 'rainy';
+  }
+  if (code >= 71 && code <= 77) {
+    return 'ac_unit';
+  }
+  if (code >= 80 && code <= 82) {
+    return 'umbrella';
+  }
+  if (code === 85 || code === 86) {
+    return 'ac_unit';
+  }
+  if (code >= 95) {
+    return 'thunderstorm';
+  }
+  return 'cloud';
 };
 
 /** Whole degrees the way a clock face shows them: 11.6 -> "12°", -0.4 -> "0°". */
