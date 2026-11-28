@@ -3,17 +3,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <group android:scaleX="0.91125"
-      android:scaleY="0.91125"
-      android:translateX="24.84"
-      android:translateY="24.84">
-    <path
-        android:pathData="M0.6554,34.5828 L32.4523,63.8553 63.7915,0.9436 30.2226,47.722Z"
-        android:strokeLineJoin="bevel"
-        android:strokeWidth="1.46761858"
-        android:fillColor="#fff"
-        android:strokeColor="#00000000"
-        android:fillType="evenOdd"
-        android:strokeLineCap="butt"/>
-  </group>
+  <!-- A calendar, nothing more: two binder rings, a rounded body with a header
+       divider, and the day's dot. Line art only — it has to survive 48px. -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M42,28 h4 v10 h-4 z M62,28 h4 v10 h-4 z" />
+  <path
+      android:fillColor="#00000000"
+      android:pathData="M41,34 h26 a8,8 0 0 1 8,8 v28 a8,8 0 0 1 -8,8 h-26 a8,8 0 0 1 -8,-8 v-28 a8,8 0 0 1 8,-8 z"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="4" />
+  <path
+      android:fillAlpha="0.5"
+      android:fillColor="#FFFFFF"
+      android:pathData="M37,49 h34 v3 h-34 z" />
+  <path
+      android:fillColor="#FF4081"
+      android:pathData="M54,62 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
 </vector>

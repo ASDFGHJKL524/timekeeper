@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.super-productivity.app',
-  appName: 'Super Productivity',
+  appId: 'io.github.asdfghjkl524.timekeeper',
+  appName: '时间管理者',
   webDir: 'dist/browser',
   plugins: {
     CapacitorHttp: {

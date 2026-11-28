@@ -16,7 +16,7 @@ def releaseConfigFields = getBuildConfigFields(appConfig, false)
 
 android {
     defaultConfig {
-        applicationId "com.superproductivity.superproductivity"
+        applicationId "io.github.asdfghjkl524.timekeeper"
         minSdkVersion 24
         targetSdkVersion 36
         compileSdk 36
