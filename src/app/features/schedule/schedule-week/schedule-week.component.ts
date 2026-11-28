@@ -42,8 +42,14 @@ import { truncate } from '../../../util/truncate';
 import { LS } from '../../../core/persistence/storage-keys.const';
 import { CalendarEventActionsService } from '../../calendar-integration/calendar-event-actions.service';
 import { TaskCopy } from '../../tasks/task.model';
-import { formatTemperature, weatherHourKey } from '../weather/weather.util';
+import {
+  formatTemperature,
+  weatherHourKey,
+  WeatherHour,
+  weatherIconName,
+} from '../weather/weather.util';
 import { WeatherService } from '../weather/weather.service';
+import { WorkHoursService } from '../work-hours/work-hours.service';
 
 const D_HOURS = 24;
 const DEFAULT_ROW_HEIGHT_PX = 9;
@@ -91,6 +97,7 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
   private _translateService = inject(TranslateService);
   private _calendarEventActions = inject(CalendarEventActionsService);
   private readonly _weather = inject(WeatherService);
+  private readonly _workHours = inject(WorkHoursService);
 
   isInPanel = input<boolean>(false);
   isHorizontalScrollMode = input<boolean>(false);
@@ -150,35 +157,39 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Hour rows carry the label and, when the day's forecast is known, its
-   * temperature. One column of hour labels describes one day; a week grid
-   * shares that column across five days, so a temperature there would be right
+   * temperature and sky. One column of hour labels describes one day; a week
+   * grid shares that column across five days, so a reading there would be right
    * for one column and wrong for the rest — show none instead.
    */
-  private readonly _dayTemperatures = computed<Record<number, number>>(() => {
+  private readonly _dayWeather = computed<Record<number, WeatherHour>>(() => {
     const days = this.daysToShow();
     if (days.length !== 1) {
       return {};
     }
     const byHour = this._weather.hourly();
-    const temperatures: Record<number, number> = {};
+    const weather: Record<number, WeatherHour> = {};
     for (let hour = 0; hour < D_HOURS; hour++) {
-      const celsius = byHour[weatherHourKey(days[0], hour)];
-      if (celsius !== undefined) {
-        temperatures[hour] = celsius;
+      const reading = byHour[weatherHourKey(days[0], hour)];
+      if (reading !== undefined) {
+        weather[hour] = reading;
       }
     }
-    return temperatures;
+    return weather;
   });
 
   // Formatting happens here instead of in the template: this block re-renders
   // with every visible grid, and a formatter call per cell per pass is waste.
-  readonly hourRows = computed<{ time: string; temperature: string | null }[]>(() => {
-    const temperatures = this._dayTemperatures();
+  readonly hourRows = computed<
+    { time: string; temperature: string | null; icon: string | null }[]
+  >(() => {
+    const weather = this._dayWeather();
     return this.times().map((time, hour) => {
-      const celsius = temperatures[hour];
+      const reading = weather[hour];
       return {
         time,
-        temperature: celsius === undefined ? null : formatTemperature(celsius),
+        temperature:
+          reading === undefined ? null : formatTemperature(reading.temperature),
+        icon: reading === undefined ? null : weatherIconName(reading.code, reading.isDay),
       };
     });
   });
@@ -394,6 +405,11 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private _currentAniTimeout: number | undefined;
   private _resizeObserver?: MutationObserver;
+
+  /** The start/end lines are the only place these hours are visible on a phone. */
+  editWorkHours(): void {
+    this._workHours.openEditor();
+  }
 
   ngOnInit(): void {
     const workStartEnd = this.workStartEnd();

@@ -97,7 +97,12 @@
     >
       {{ row.time }}
       @if (row.temperature) {
-        <span class="hour-temp">{{ row.temperature }}</span>
+        <span class="hour-temp">
+          @if (row.icon) {
+            <mat-icon class="hour-temp-icon">{{ row.icon }}</mat-icon>
+          }
+          {{ row.temperature }}
+        </span>
       }
     </div>
   }
@@ -142,13 +147,23 @@
     <div
       id="work-start"
       class="work-start"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="T.F.SCHEDULE.START | translate"
       style="grid-row: {{ workStartEnd()!.workStartRow }}"
+      (click)="editWorkHours()"
+      (keydown.enter)="editWorkHours()"
     >
       <div>{{ T.F.SCHEDULE.START | translate }}</div>
     </div>
     <div
       class="work-end"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="T.F.SCHEDULE.END | translate"
       style="grid-row: {{ workStartEnd()!.workEndRow }}"
+      (click)="editWorkHours()"
+      (keydown.enter)="editWorkHours()"
     >
       <div>{{ T.F.SCHEDULE.END | translate }}</div>
     </div>
