@@ -32,6 +32,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { DialogEditTaskRepeatCfgComponent } from '../../task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
 import { TaskRepeatCfg } from '../../task-repeat-cfg/task-repeat-cfg.model';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { msToString } from '../../../ui/duration/ms-to-string.pipe';
 import { T } from '../../../t.const';
 import { DateService } from '../../../core/date/date.service';
 import { isRepeatPreviewSeparable } from '../../task-repeat-cfg/is-repeat-preview-separable.util';
@@ -165,6 +166,18 @@ export class ScheduleEventComponent implements AfterViewInit, OnDestroy {
       (evt as any)?.data?.title ||
       (evt.type === SVEType.LunchBreak ? 'Lunch Break' : 'TITLE')
     );
+  });
+
+  /**
+   * How long the block lasts. The bar's height already implies it, but on a
+   * phone "how much of my morning is this" is a question the height does not
+   * answer to the minute.
+   */
+  readonly durationStr = computed(() => {
+    const evt = this.se();
+    const ms = Math.max(evt.timeLeftInHours, 0) * 60 * 60 * 1000;
+    if (ms <= 0) return '';
+    return msToString(ms, false, true);
   });
 
   readonly scheduledClockStr = computed(() => {

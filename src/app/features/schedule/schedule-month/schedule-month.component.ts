@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { ScheduleEvent } from '../schedule.model';
+import { SVEType } from '../schedule.const';
 import { ScheduleEventComponent } from '../schedule-event/schedule-event.component';
 import { safeFormatDate } from 'src/app/util/safe-format-date';
 import { ScheduleService } from '../schedule.service';
@@ -27,6 +28,14 @@ const HOST_WEEKS_VAR = '[style.--nr-of-weeks]' as const;
 const HOST_BINDINGS = {
   [HOST_WEEKS_VAR]: 'weeksToShow()',
 } as const;
+
+/** A day's scheduled work, in hours: this is what "full" means on the strip. */
+const LOAD_FULL_HOURS = 8;
+/** From here the day turns orange — five focused hours is a lot already. */
+const LOAD_HEAVY_HOURS = 5;
+
+/** Entry types that represent the user's own task work. */
+const COUNTED_EVENT_TYPES = new Set<SVEType>([SVEType.Task, SVEType.TaskPlannedForDay]);
 
 @Component({
   selector: 'schedule-month',
@@ -140,6 +149,48 @@ export class ScheduleMonthComponent {
 
   getDayIndex(dayIndex: number): number {
     return dayIndex % 7;
+  }
+
+  /**
+   * How many hours of task work each day already holds, for the load strip on
+   * the left edge of the cell. Calendar entries are someone else's time and are
+   * not counted; an entry the projection marked "beyond budget" is counted,
+   * because it is work on that day either way.
+   */
+  readonly loadHoursByDay = computed<Record<string, number>>(() => {
+    const events = this.events() ?? [];
+    const byDay: Record<string, number> = {};
+    for (const day of this.daysToShow()) {
+      const dayEvents = this._scheduleService.getEventsForDay(day, events);
+      let hours = 0;
+      for (const event of dayEvents) {
+        if (!COUNTED_EVENT_TYPES.has(event.type)) continue;
+        hours += Math.max(event.timeLeftInHours, 0);
+      }
+      byDay[day] = hours;
+    }
+    return byDay;
+  });
+
+  /** Load as a percentage of a full working day (see LOAD_FULL_HOURS). */
+  loadPercent(day: string): number {
+    const hours = this.loadHoursByDay()[day] ?? 0;
+    return Math.min(Math.round((hours / LOAD_FULL_HOURS) * 100), 100);
+  }
+
+  /** Hours with one decimal, or a whole number when it is one. */
+  loadLabel(day: string): string {
+    const hours = this.loadHoursByDay()[day] ?? 0;
+    const rounded = Math.round(hours * 2) / 2;
+    return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+  }
+
+  loadLevel(day: string): 'light' | 'heavy' | 'full' | 'empty' {
+    const hours = this.loadHoursByDay()[day] ?? 0;
+    if (hours <= 0) return 'empty';
+    if (hours >= LOAD_FULL_HOURS) return 'full';
+    if (hours >= LOAD_HEAVY_HOURS) return 'heavy';
+    return 'light';
   }
 
   getEventsForDay(day: string): ScheduleEvent[] {

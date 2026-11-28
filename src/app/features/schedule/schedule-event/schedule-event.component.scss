@@ -538,3 +538,10 @@
   height: 0;
   visibility: hidden;
 }
+
+// The task's length, next to its start: "9:45 1h15m".
+.time-badge-duration {
+  margin-left: 4px;
+  opacity: 0.7;
+  font-size: 0.9em;
+}

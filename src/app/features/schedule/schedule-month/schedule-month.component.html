@@ -17,8 +17,23 @@
         [attr.data-day]="day"
         style="grid-row: {{ weekIndex + 2 }}; grid-column: {{ dayIndex + 1 }}"
       >
+        @let load = loadLevel(day);
+        @if (load !== 'empty') {
+          <span
+            class="day-load-strip {{ load }}"
+            [attr.aria-label]="loadLabel(day) + 'h'"
+          >
+            <span
+              class="day-load-fill"
+              [style.height.%]="loadPercent(day)"
+            ></span>
+          </span>
+        }
         <div class="month-day-header">
           <span class="month-day-number">{{ dayNumberByDay()[day] }}</span>
+          @if (load !== 'empty') {
+            <span class="day-load-hours {{ load }}">{{ loadLabel(day) }}h</span>
+          }
           @if (deadlineBadgesByDay()[day]; as deadlineBadge) {
             <span
               class="deadline-badge"
