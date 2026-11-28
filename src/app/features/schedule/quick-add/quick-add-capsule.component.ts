@@ -10,6 +10,24 @@ import {
 import { TaskSchedulingService } from '../../tasks/task-scheduling.service';
 import { TaskReminderOptionId } from '../../tasks/task.model';
 import { buildQuickAddSlots, QuickAddSlot } from './quick-add-slots.util';
+import { findWeatherAwareStart } from './free-slot.util';
+import { reflowAfterInsert, SWITCH_GAP_MS } from './reflow-after-insert.util';
+import { buildConflictOptions, hasConflict } from './schedule-conflict.util';
+import {
+  DialogScheduleConflictComponent,
+  ScheduleConflictData,
+  ScheduleConflictResult,
+} from './dialog-schedule-conflict.component';
+import { MatDialog } from '@angular/material/dialog';
+import { Store } from '@ngrx/store';
+import { selectAllTasks } from '../../tasks/store/task.selectors';
+import { DurationEstimationService } from '../../tasks/estimation/duration-estimation.service';
+import { WeatherService } from '../weather/weather.service';
+import { looksOutdoor } from '../weather/weather-fit.util';
+import { WorkHoursService } from '../work-hours/work-hours.service';
+
+/** A scheduled task without an estimate still reserves a visible minimum. */
+const MIN_BLOCK_MS = 10 * 60 * 1000;
 
 export interface CapsuleResult {
   title: string;
@@ -152,6 +170,12 @@ export class QuickAddCapsuleComponent {
   readonly create = output<CapsuleResult>();
 
   private readonly _taskScheduling = inject(TaskSchedulingService);
+  private readonly _store = inject(Store);
+  private readonly _estimation = inject(DurationEstimationService);
+  private readonly _weather = inject(WeatherService);
+  private readonly _matDialog = inject(MatDialog);
+  private readonly _workHours = inject(WorkHoursService);
+  private readonly _tasks = this._store.selectSignal(selectAllTasks);
 
   private readonly _input = viewChild<ElementRef<HTMLInputElement>>('inputEl');
 
@@ -204,15 +228,100 @@ export class QuickAddCapsuleComponent {
     const title = this.pendingTitle();
     if (!title) return;
 
-    // The capsule owns the write: it is mounted by the app shell, which has no
-    // business knowing how a task is created or scheduled.
-    this._taskScheduling.addAndSchedule(
-      title,
-      {},
-      slot.at,
-      TaskReminderOptionId.DoNotRemind,
+    // Never drop the new task on top of a neighbour: find the first start that
+    // keeps a gap to whatever is already booked that day. The duration is the
+    // same estimate the auto-estimate effect will write, so the hole it needs
+    // is the hole it gets.
+    const durationMs = Math.max(
+      this._estimation.estimateForTitle(title).ms,
+      MIN_BLOCK_MS,
     );
-    this.create.emit({ title, slot: slot.label });
+    const busy = this._busyBlocksOnDay(slot.at);
+
+    // A taken slot is the user's decision, not the scheduler's: ask where it
+    // should go instead of moving it behind their back.
+    if (hasConflict({ desired: slot.at, durationMs, busy })) {
+      this._askAboutConflict(title, slot, durationMs, busy);
+      return;
+    }
+
+    // Outdoor work waits for a dry, comfortable hour; everything else takes
+    // the first free slot. Without a forecast the two rules coincide.
+    const at = findWeatherAwareStart({
+      desired: slot.at,
+      durationMs,
+      busy,
+      hourly: this._weather.hourly(),
+      isOutdoor: looksOutdoor(title),
+      latestStart: this._latestOutdoorStart(slot.at),
+    });
+
+    this._schedule(title, at, slot.label);
+  }
+
+  /** "That slot is taken" — offer the alternatives with their real times. */
+  private _askAboutConflict(
+    title: string,
+    slot: QuickAddSlot,
+    durationMs: number,
+    busy: { start: number; end: number }[],
+  ): void {
+    const window = this._workHours.currentWindow();
+    const workEnd = new Date(slot.at).setHours(window ? window.endHour : 17, 0, 0, 0);
+    const data: ScheduleConflictData = {
+      title,
+      desiredLabel: new Date(slot.at).toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      options: buildConflictOptions({
+        desired: slot.at,
+        durationMs,
+        busy,
+        workEnd,
+      }),
+    };
+
+    this._matDialog
+      .open<
+        DialogScheduleConflictComponent,
+        ScheduleConflictData,
+        ScheduleConflictResult
+      >(DialogScheduleConflictComponent, { data, restoreFocus: true })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        const chosen = data.options.find((o) => o.choice === result.choice);
+        if (!chosen) {
+          return;
+        }
+        if (result.choice === 'insert') {
+          // "Free insert": the task keeps the wished time and the rest of the
+          // day slides later, keeping the rest rhythm.
+          this._schedule(title, chosen.at, slot.label, durationMs);
+          return;
+        }
+        this._schedule(title, chosen.at, slot.label);
+      });
+  }
+
+  /**
+   * The capsule owns the write: it is mounted by the app shell, which has no
+   * business knowing how a task is created or scheduled.
+   */
+  private _schedule(
+    title: string,
+    at: number,
+    slotLabel: string,
+    insertDurationMs?: number,
+  ): void {
+    if (typeof insertDurationMs === 'number') {
+      this._shiftLaterTasks(at, insertDurationMs);
+    }
+    this._taskScheduling.addAndSchedule(title, {}, at, TaskReminderOptionId.DoNotRemind);
+    this.create.emit({ title, slot: slotLabel });
     this.pendingTitle.set('');
     this.isChoosing.set(false);
     this.hasText.set(false);
@@ -226,5 +335,82 @@ export class QuickAddCapsuleComponent {
       input.value = '';
       input.focus();
     });
+  }
+  /**
+   * How late an outdoor task may be pushed. Not simply the working day's end:
+   * adding a run at 20:00 must still be able to wait for a dry 21:00, so the
+   * limit is the later of the work day and two hours from now, capped at 22:00.
+   */
+  private _latestOutdoorStart(ts: number): number {
+    const window = this._workHours.currentWindow();
+    const workEnd = new Date(ts).setHours(window ? window.endHour : 22, 0, 0, 0);
+    const twoHoursMs = 2 * 60 * 60 * 1000;
+    const twoHoursOn = new Date(ts).getTime() + twoHoursMs;
+    const eveningCap = new Date(ts).setHours(22, 0, 0, 0);
+    return Math.min(Math.max(workEnd, twoHoursOn), eveningCap);
+  }
+
+  /**
+   * Inserting in front of existing work moves it, never overlaps it. Each task
+   * that has to move gets its own new time, so undo is still per task.
+   */
+  private _shiftLaterTasks(at: number, durationMs: number): void {
+    const blocks = this._tasks()
+      .filter(
+        (task) =>
+          typeof task.dueWithTime === 'number' &&
+          !task.isDone &&
+          (task.dueWithTime as number) >= at,
+      )
+      .map((task) => {
+        const start = task.dueWithTime as number;
+        return {
+          id: task.id,
+          start,
+          end: start + Math.max(task.timeEstimate || 0, MIN_BLOCK_MS),
+        };
+      });
+
+    // How much focus is already banked when the insertion starts: the block
+    // that ends right before it, if it is contiguous.
+    const before = blocks
+      .filter((block) => block.end <= at && at - block.end <= SWITCH_GAP_MS)
+      .sort((a, b) => b.end - a.end)[0];
+    const moved = reflowAfterInsert({
+      blocks,
+      inserted: { id: '__new__', start: at, end: at + durationMs },
+      focusBeforeMs: before ? before.end - before.start : 0,
+    });
+    for (const block of moved) {
+      const task = this._tasks().find((t) => t.id === block.id);
+      if (!task) {
+        continue;
+      }
+      this._taskScheduling.scheduleTask(
+        task,
+        block.start,
+        TaskReminderOptionId.DoNotRemind,
+      );
+    }
+  }
+
+  /** What is already booked on the task's own local day, with its duration. */
+  private _busyBlocksOnDay(ts: number): { start: number; end: number }[] {
+    const dayStart = new Date(ts).setHours(0, 0, 0, 0);
+    const dayMs = 24 * 60 * 60 * 1000;
+    const dayEnd = dayStart + dayMs;
+    return this._tasks()
+      .filter(
+        (task) =>
+          typeof task.dueWithTime === 'number' &&
+          task.dueWithTime >= dayStart &&
+          task.dueWithTime < dayEnd &&
+          !task.isDone,
+      )
+      .map((task) => {
+        const start = task.dueWithTime as number;
+        const length = Math.max(task.timeEstimate || 0, MIN_BLOCK_MS);
+        return { start, end: start + length };
+      });
   }
 }
