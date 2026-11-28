@@ -565,9 +565,10 @@
   background: var(--bg);
   border-radius: var(--card-border-radius);
 
+  // "9:55 – 10:25": the dash has to be visible, so it is solid and spaced.
   .time-badge-sep {
-    opacity: 0.75;
-    margin: 0 1px;
+    opacity: 1;
+    margin: 0 2px;
   }
 
   .time-badge-end {

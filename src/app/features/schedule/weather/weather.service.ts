@@ -141,6 +141,15 @@ export class WeatherService {
       void this._resolveCity(coordinates);
       const hours = await this._fetchWeather(coordinates);
       if (!hours) {
+        // A failed refresh (offline, blocked host, timeout) must not blank
+        // what is already on screen: the last answer we ever got is still a
+        // better forecast than an empty column. The next tick retries.
+        if (!Object.keys(this._hourly()).length) {
+          const stale = this._readCache(Number.POSITIVE_INFINITY);
+          if (stale) {
+            this._hourly.set(stale);
+          }
+        }
         return;
       }
       // Ten-minute polling, but a repaint only when the forecast moved: an
@@ -216,12 +225,14 @@ export class WeatherService {
     return Object.keys(hours).length ? hours : null;
   }
 
-  private _readCache(): Record<string, WeatherHour> | null {
+  private _readCache(
+    maxAgeMs: number = CACHE_TTL_MS,
+  ): Record<string, WeatherHour> | null {
     const cached = readJson<CachedWeather>(LS.WEATHER_CACHE);
     if (!cached || !cached.hours || typeof cached.hours !== 'object') {
       return null;
     }
-    if (Date.now() - cached.fetchedAt > CACHE_TTL_MS) {
+    if (Date.now() - cached.fetchedAt > maxAgeMs) {
       return null;
     }
     // An entry written by the temperature-only build has plain numbers here;
