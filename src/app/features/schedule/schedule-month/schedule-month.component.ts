@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
 } from '@angular/core';
 import { ScheduleEvent } from '../schedule.model';
 import { ScheduleEventComponent } from '../schedule-event/schedule-event.component';
@@ -37,6 +38,9 @@ const HOST_BINDINGS = {
   host: HOST_BINDINGS,
 })
 export class ScheduleMonthComponent {
+  /** A tapped day cell asks the schedule to show that day. */
+  readonly openDay = output<string>();
+
   private _scheduleService = inject(ScheduleService);
   private _dateTimeFormatService = inject(DateTimeFormatService);
   private _translateService = inject(TranslateService);

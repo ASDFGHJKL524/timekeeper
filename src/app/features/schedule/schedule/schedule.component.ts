@@ -662,9 +662,10 @@ export class ScheduleComponent {
   }
 
   openDayView(day: string): void {
-    // same rule as onDayPagerNavigate: (logical) today is the "today" mode
+    // Same rule as onDayPagerNavigate: the logical today is the "today" mode,
+    // every other day — including the past — is that day.
     const today = this._todayDateStr();
-    this._selectedDate.set(today && day > today ? parseDbDateStr(day) : null);
+    this._selectedDate.set(today && day !== today ? parseDbDateStr(day) : null);
     this.selectTimeView('day');
   }
 

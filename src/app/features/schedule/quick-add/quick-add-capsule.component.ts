@@ -8,10 +8,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { TaskSchedulingService } from '../../tasks/task-scheduling.service';
-import { TaskReminderOptionId } from '../../tasks/task.model';
+import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import { buildQuickAddSlots, QuickAddSlot } from './quick-add-slots.util';
 import { findWeatherAwareStart } from './free-slot.util';
 import { reflowAfterInsert, SWITCH_GAP_MS } from './reflow-after-insert.util';
+import { findStartOutsideWorkWindow } from './outside-window.util';
+import { classifyTask } from './task-domain.util';
+import { looksOutdoor } from '../weather/weather-fit.util';
 import { buildConflictOptions, hasConflict } from './schedule-conflict.util';
 import {
   DialogScheduleConflictComponent,
@@ -23,7 +26,6 @@ import { Store } from '@ngrx/store';
 import { selectAllTasks } from '../../tasks/store/task.selectors';
 import { DurationEstimationService } from '../../tasks/estimation/duration-estimation.service';
 import { WeatherService } from '../weather/weather.service';
-import { looksOutdoor } from '../weather/weather-fit.util';
 import { WorkHoursService } from '../work-hours/work-hours.service';
 
 /** A scheduled task without an estimate still reserves a visible minimum. */
@@ -245,17 +247,7 @@ export class QuickAddCapsuleComponent {
       return;
     }
 
-    // Outdoor work waits for a dry, comfortable hour; everything else takes
-    // the first free slot. Without a forecast the two rules coincide.
-    const at = findWeatherAwareStart({
-      desired: slot.at,
-      durationMs,
-      busy,
-      hourly: this._weather.hourly(),
-      isOutdoor: looksOutdoor(title),
-      latestStart: this._latestOutdoorStart(slot.at),
-    });
-
+    const at = this._pickStart(title, slot.at, durationMs, busy);
     this._schedule(title, at, slot.label);
   }
 
@@ -320,7 +312,10 @@ export class QuickAddCapsuleComponent {
     if (typeof insertDurationMs === 'number') {
       this._shiftLaterTasks(at, insertDurationMs);
     }
-    this._taskScheduling.addAndSchedule(title, {}, at, TaskReminderOptionId.DoNotRemind);
+    // No explicit option: the config's default reminder applies, which is what
+    // the settings screen promises. Passing DoNotRemind here silently made every
+    // task captured on the phone reminder-free.
+    this._taskScheduling.addAndSchedule(title, {}, at);
     this.create.emit({ title, slot: slotLabel });
     this.pendingTitle.set('');
     this.isChoosing.set(false);
@@ -336,6 +331,47 @@ export class QuickAddCapsuleComponent {
       input.focus();
     });
   }
+  /**
+   * Where the task actually goes:
+   * - rest and homework go outside the working window (that window is for work),
+   * - outdoor work waits for a dry, comfortable hour,
+   * - everything else takes the first free slot.
+   */
+  private _pickStart(
+    title: string,
+    desired: number,
+    durationMs: number,
+    busy: { start: number; end: number }[],
+  ): number {
+    const domain = classifyTask(title, looksOutdoor);
+    if (domain === 'rest' || domain === 'homework') {
+      const window = this._workHours.currentWindow();
+      const dayStartHour = window ? Math.max(0, window.startHour - 3) : 7;
+      const dayEndHour = window ? Math.min(24, window.endHour + 6) : 23;
+      const outside = findStartOutsideWorkWindow({
+        desired,
+        durationMs,
+        busy,
+        workStart: new Date(desired).setHours(window ? window.startHour : 9, 0, 0, 0),
+        workEnd: new Date(desired).setHours(window ? window.endHour : 17, 0, 0, 0),
+        dayStart: new Date(desired).setHours(dayStartHour, 0, 0, 0),
+        dayEnd: new Date(desired).setHours(dayEndHour, 0, 0, 0),
+      });
+      if (outside !== null) {
+        return outside;
+      }
+    }
+
+    return findWeatherAwareStart({
+      desired,
+      durationMs,
+      busy,
+      hourly: this._weather.hourly(),
+      isOutdoor: domain === 'outdoor',
+      latestStart: this._latestOutdoorStart(desired),
+    });
+  }
+
   /**
    * How late an outdoor task may be pushed. Not simply the working day's end:
    * adding a run at 20:00 must still be able to wait for a dry 21:00, so the
@@ -386,10 +422,19 @@ export class QuickAddCapsuleComponent {
       if (!task) {
         continue;
       }
-      this._taskScheduling.scheduleTask(
-        task,
-        block.start,
-        TaskReminderOptionId.DoNotRemind,
+      // A task that reminded 10 minutes before keeps reminding 10 minutes
+      // before, at its new time; one without a reminder stays quiet.
+      const offset =
+        typeof task.dueWithTime === 'number' && typeof task.remindAt === 'number'
+          ? task.dueWithTime - task.remindAt
+          : null;
+      this._store.dispatch(
+        TaskSharedActions.scheduleTaskWithTime({
+          task,
+          dueWithTime: block.start,
+          remindAt: offset === null ? undefined : block.start - offset,
+          isMoveToBacklog: false,
+        }),
       );
     }
   }

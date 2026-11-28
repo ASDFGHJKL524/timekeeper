@@ -156,7 +156,11 @@
   >
     {{ headerTitle() }}
     @if (weatherCity(); as city) {
-      <span class="weather-city">· {{ city }}</span>
+      <span
+        class="weather-city"
+        (click)="$event.stopPropagation()"
+        >· {{ city }}</span
+      >
     }
   </div>
 </div>
@@ -179,6 +183,7 @@
         [weeksToShow]="weeksToShow()"
         [firstDayOfWeek]="firstDayOfWeek()"
         [deadlineTasksByDay]="deadlineTasksByDay()"
+        (openDay)="openDayView($event)"
       ></schedule-month>
     </div>
   } @else if (isDayView()) {

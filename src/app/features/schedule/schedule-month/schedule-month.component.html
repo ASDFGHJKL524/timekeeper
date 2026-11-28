@@ -10,6 +10,10 @@
       @let dayEvents = getEventsForDay(day) ?? [];
       <div
         class="month-day-cell {{ getDayClass(day) }}"
+        role="button"
+        tabindex="0"
+        (click)="openDay.emit(day)"
+        (keydown.enter)="openDay.emit(day)"
         [attr.data-day]="day"
         style="grid-row: {{ weekIndex + 2 }}; grid-column: {{ dayIndex + 1 }}"
       >
