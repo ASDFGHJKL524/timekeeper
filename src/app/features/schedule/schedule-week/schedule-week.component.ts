@@ -472,11 +472,26 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.isAnyEventResizing()) {
       return;
     }
-    if (ev.target instanceof HTMLElement) {
-      if (ev.target.classList.contains('col')) {
-        this.isCreateTaskActive.set(true);
+    if (!(ev.target instanceof HTMLElement) || !ev.target.classList.contains('col')) {
+      return;
+    }
+    // Touch never fires mousemove, so the hover placeholder does not exist when
+    // a finger taps the grid — build it from the tap itself, otherwise the
+    // "tap an empty slot to add a task" flow dead-ends with nothing to type in.
+    if (!this.newTaskPlaceholder()) {
+      const gridElement = this.gridContainer()?.nativeElement as HTMLElement | undefined;
+      if (gridElement) {
+        this.newTaskPlaceholder.set(
+          calculatePlaceholderForGridMove({
+            event: ev,
+            gridElement,
+            days: this.daysToShow() || [],
+            isTouchPrimary: isTouchActive(),
+          }),
+        );
       }
     }
+    this.isCreateTaskActive.set(true);
   }
 
   // Throttle to 30ms to reduce computational overhead during rapid mouse movements.

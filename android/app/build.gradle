@@ -23,8 +23,8 @@ android {
         // 2.0.0. Android only installs an update whose versionCode is larger, and the
     // fork previously shipped 20_01_00_9001 (2001009001), so this number has to
     // stay above it while remaining a valid int32.
-    versionCode 2002000004
-        versionName "2.0.3"
+    versionCode 2002000005
+        versionName "2.0.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders = [
                 hostName       : "app.super-productivity.com",
