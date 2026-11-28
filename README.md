@@ -1,3 +1,11 @@
+> **This is a personal fork, not Super Productivity.**
+> It is [super-productivity](https://github.com/super-productivity/super-productivity) (MIT, all credit to its authors)
+> reshaped for one phone: the app opens on today's timeline, a bottom capsule captures a task and drops it on the
+> schedule, durations are estimated and then calibrated from how long things actually took, and the time column
+> shows the hourly temperature. The Android app ships as **时间管理者 (Timekeeper)** under
+> `io.github.asdfghjkl524.timekeeper`, so it can be installed next to the original. Upstream's own documentation
+> below still describes the app it came from.
+
 <a href="https://super-productivity.com/"><img alt="Banner" src="docs/screens/banner.png"/></a>
 
 <p align="center">
