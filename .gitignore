@@ -128,3 +128,8 @@ data/
 
 # Generated App Store Connect "What's New" notes (see tools/prepare-appstore-release-notes.js)
 /fastlane/appstore_metadata
+
+# Local build artifacts and handoff notes (not part of the fork)
+/dist-apk/
+/HANDOFF.md
+
