@@ -646,6 +646,11 @@ export class ScheduleComponent {
     this.selectTimeView('day');
   }
 
+  /** The header date opens the month grid and closes it again. */
+  toggleCalendarView(): void {
+    this.selectTimeView(this.isMonthView() ? 'day' : 'month');
+  }
+
   selectTimeView(view: 'week' | 'month' | 'day'): void {
     this.layoutService.selectedTimeView.set(view);
     localStorage.setItem(LS.SELECTED_TIME_VIEW, view);

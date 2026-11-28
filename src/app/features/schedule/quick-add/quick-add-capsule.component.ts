@@ -9,13 +9,12 @@ import {
 } from '@angular/core';
 import { TaskSchedulingService } from '../../tasks/task-scheduling.service';
 import { TaskReminderOptionId } from '../../tasks/task.model';
-
-/** Where the user wants the task to land. Asked once, with four big targets. */
-export type CapsuleSlot = 'now' | 'am' | 'pm' | 'tomorrow';
+import { buildQuickAddSlots, QuickAddSlot } from './quick-add-slots.util';
 
 export interface CapsuleResult {
   title: string;
-  slot: CapsuleSlot;
+  /** Label of the option that was tapped ("现在", "22:00", "明早" …). */
+  slot: string;
 }
 
 /**
@@ -41,57 +40,36 @@ export interface CapsuleResult {
       @if (isChoosing()) {
         <div class="preview">{{ pendingTitle() }}</div>
         <div class="slots">
-          <button
-            type="button"
-            (click)="pick('now')"
-          >
-            现在
-          </button>
-          <button
-            type="button"
-            (click)="pick('am')"
-          >
-            上午
-          </button>
-          <button
-            type="button"
-            (click)="pick('pm')"
-          >
-            下午
-          </button>
-          <button
-            type="button"
-            (click)="pick('tomorrow')"
-          >
-            明天
-          </button>
+          @for (slot of slots(); track slot.at) {
+            <button
+              type="button"
+              (click)="pick(slot)"
+            >
+              {{ slot.label }}
+            </button>
+          }
         </div>
       } @else {
-        <button
-          type="button"
-          class="menu"
-          (click)="openMenu.emit()"
-          aria-label="菜单"
-        >
-          ☰
-        </button>
         <input
           #inputEl
           type="text"
           enterkeyhint="done"
           placeholder="写点什么…"
           (keydown.enter)="onEnter($event)"
+          (input)="onInput($event)"
           (compositionstart)="isComposing = true"
           (compositionend)="isComposing = false"
         />
-        <button
-          type="button"
-          class="add"
-          (click)="onEnter($event)"
-          aria-label="添加"
-        >
-          +
-        </button>
+        @if (hasText()) {
+          <button
+            type="button"
+            class="add"
+            (click)="onAddTap($event)"
+            aria-label="添加"
+          >
+            +
+          </button>
+        }
       }
     </div>
   `,
@@ -117,7 +95,7 @@ export interface CapsuleResult {
         background: var(--card-bg, #fff);
         border-radius: 999px;
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-        padding: 8px 8px 8px 16px;
+        padding: 8px 8px 8px 18px;
         flex-wrap: wrap;
       }
       .capsule.is-choosing {
@@ -135,18 +113,6 @@ export interface CapsuleResult {
         font-size: 16px;
         background: transparent;
         color: inherit;
-      }
-      .menu {
-        flex: 0 0 auto;
-        width: 36px;
-        height: 36px;
-        border: none;
-        border-radius: 50%;
-        background: transparent;
-        color: inherit;
-        font-size: 18px;
-        line-height: 1;
-        opacity: 0.6;
       }
       .add {
         flex: 0 0 auto;
@@ -184,8 +150,6 @@ export interface CapsuleResult {
 })
 export class QuickAddCapsuleComponent {
   readonly create = output<CapsuleResult>();
-  /** The nav bar is covered by this bar, so it carries the menu entry itself. */
-  readonly openMenu = output<void>();
 
   private readonly _taskScheduling = inject(TaskSchedulingService);
 
@@ -193,9 +157,18 @@ export class QuickAddCapsuleComponent {
 
   readonly isChoosing = signal(false);
   readonly pendingTitle = signal('');
+  /** The + is only useful once there is something to add, so it appears then. */
+  readonly hasText = signal(false);
+  /** Generated when the box is submitted: always in the future, never "this morning". */
+  readonly slots = signal<QuickAddSlot[]>([]);
 
   /** True while a Chinese IME is composing; Enter then means "pick candidate". */
   isComposing = false;
+
+  onInput(event: Event): void {
+    const target = event.target as HTMLInputElement | null;
+    this.hasText.set(!!target?.value.trim());
+  }
 
   onEnter(event: Event): void {
     event.preventDefault();
@@ -208,10 +181,26 @@ export class QuickAddCapsuleComponent {
     if (!title) return;
 
     this.pendingTitle.set(title);
+    this.slots.set(buildQuickAddSlots(new Date()));
     this.isChoosing.set(true);
   }
 
-  pick(slot: CapsuleSlot): void {
+  /**
+   * The blue + is the thumb's "go". With an empty box it used to do nothing at
+   * all, which reads as a dead button; the honest action there is to put the
+   * cursor in the box so the keyboard comes up.
+   */
+  onAddTap(event: Event): void {
+    event.preventDefault();
+    const input = this._input()?.nativeElement;
+    if (input && !input.value.trim()) {
+      input.focus();
+      return;
+    }
+    this.onEnter(event);
+  }
+
+  pick(slot: QuickAddSlot): void {
     const title = this.pendingTitle();
     if (!title) return;
 
@@ -220,33 +209,22 @@ export class QuickAddCapsuleComponent {
     this._taskScheduling.addAndSchedule(
       title,
       {},
-      this._slotTimestamp(slot),
+      slot.at,
       TaskReminderOptionId.DoNotRemind,
     );
-    this.create.emit({ title, slot });
+    this.create.emit({ title, slot: slot.label });
     this.pendingTitle.set('');
     this.isChoosing.set(false);
-    // Re-open for the next task: capture boxes stay open.
-    queueMicrotask(() => this._input()?.nativeElement.focus());
-  }
-
-  private _slotTimestamp(slot: CapsuleSlot): number {
-    const d = new Date();
-    d.setSeconds(0, 0);
-    switch (slot) {
-      case 'am':
-        d.setHours(9, 0, 0, 0);
-        return d.getTime();
-      case 'pm':
-        d.setHours(14, 0, 0, 0);
-        return d.getTime();
-      case 'tomorrow':
-        d.setDate(d.getDate() + 1);
-        d.setHours(9, 0, 0, 0);
-        return d.getTime();
-      case 'now':
-      default:
-        return d.getTime();
-    }
+    this.hasText.set(false);
+    // Re-open for the next task: capture boxes stay open, and empty again so
+    // Enter cannot silently resubmit the task just added.
+    queueMicrotask(() => {
+      const input = this._input()?.nativeElement;
+      if (!input) {
+        return;
+      }
+      input.value = '';
+      input.focus();
+    });
   }
 }

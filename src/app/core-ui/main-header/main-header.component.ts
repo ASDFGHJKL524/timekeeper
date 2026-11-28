@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   OnDestroy,
+  output,
   signal,
   untracked,
   viewChild,
@@ -85,6 +86,9 @@ const ACTION_ROW_REVEAL_PIN_MS = 400;
   ],
 })
 export class MainHeaderComponent implements OnDestroy {
+  /** Phone menu entry: the app shell owns the side nav, the header only asks. */
+  readonly toggleNav = output<void>();
+
   private readonly _elRef = inject(ElementRef<HTMLElement>);
   private readonly _destroyRef = inject(DestroyRef);
   private _teleportedNav: HTMLElement | null = null;

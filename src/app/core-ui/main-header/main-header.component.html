@@ -1,4 +1,14 @@
 <div class="wrapper">
+  <!-- Phone: the capture capsule has no room for a menu, and a hamburger in a
+       text box never made sense. The menu belongs to the header, on the edge. -->
+  <button
+    class="mobile-nav-btn"
+    type="button"
+    [attr.aria-label]="T.MH.SIDE_PANEL_MENU | translate"
+    (click)="toggleNav.emit()"
+  >
+    <mat-icon>menu</mat-icon>
+  </button>
   @if (isDataLoaded()) {
     <page-title></page-title>
   }

@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { WorkContextType } from '../../features/work-context/work-context.model';
 import { WorkContextService } from '../../features/work-context/work-context.service';
 import { TagService } from '../../features/tag/tag.service';
+import { TODAY_TAG } from '../../features/tag/tag.const';
 import { ShepherdService } from '../../features/shepherd/shepherd.service';
 import { TourId } from '../../features/shepherd/shepherd-steps.const';
 import { QuickTourService } from '../../features/onboarding/quick-tour.service';
@@ -397,7 +398,11 @@ export class MagicNavConfigService {
         id: `main-${mainContext.id}`,
         label: mainContext.title,
         icon: mainContext.icon || 'today',
-        route: `/tag/${mainContext.id}/tasks`,
+        // Fork: "today" means today's timeline here, not the task list. The
+        // list is one of many views of the same day; the schedule is the app's
+        // home, so tapping today has to land back on it.
+        route:
+          mainContext.id === TODAY_TAG.id ? '/schedule' : `/tag/${mainContext.id}/tasks`,
         workContext: mainContext,
         workContextType: WorkContextType.TAG,
         defaultIcon: 'today',
@@ -435,7 +440,9 @@ export class MagicNavConfigService {
       });
     }
 
-    if (this.isSchedulerEnabled()) {
+    // The schedule entry is only for setups where "today" still opens a task
+    // list; otherwise it would be a second nav row pointing at the same page.
+    if (this.isSchedulerEnabled() && this._mainWorkContext()?.id !== TODAY_TAG.id) {
       items.push({
         type: 'route',
         id: 'schedule',

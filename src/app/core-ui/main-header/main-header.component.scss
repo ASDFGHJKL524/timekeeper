@@ -547,3 +547,24 @@ button {
     color: var(--button-warn-label);
   }
 }
+
+// Phone menu entry. The capsule lost its hamburger (a menu inside a text box was
+// never a menu), so the side nav is opened from the header's left edge instead.
+.mobile-nav-btn {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  @media (max-width: 500px) {
+    display: inline-flex;
+  }
+}
