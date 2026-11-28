@@ -283,3 +283,14 @@
     opacity: 1;
   }
 }
+
+// A day's own number carries its load: normal below five hours, orange from
+// five, red once the working day is full. The month is then scannable without
+// reading a single entry title.
+.month-day-number.heavy {
+  background: #f0940b;
+}
+
+.month-day-number.full {
+  background: #e04a3a;
+}
