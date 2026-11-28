@@ -1097,6 +1097,11 @@
       "S_REMINDER_ERR": "提醒界面的错误"
     },
     "SCHEDULE": {
+      "AUTO_SCHEDULE": "自动排程",
+      "AUTO_SCHEDULE_CONFIRM": "排入 {{count}} 个任务",
+      "AUTO_SCHEDULE_DONE": "已排入 {{count}} 个任务",
+      "AUTO_SCHEDULE_EMPTY": "没有可排程的任务",
+      "AUTO_SCHEDULE_UNPLACED": "未来 7 天放不下（{{count}} 个）",
       "CALENDAR_VISIBILITY": "日历可见性",
       "CLICK_TO_CREATE_TASK": "点击创建任务",
       "DEADLINE_TASKS_TOOLTIP": "{{count}} 个有截止日期的任务：{{titles}}",

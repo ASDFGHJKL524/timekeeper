@@ -47,10 +47,12 @@ export const SUPPORTED_LANGUAGE_CODES: ReadonlySet<string> = new Set<string>(
 /**
  * We're assuming that the other language speakers are likely to speak English
  * and as English offers most likely the best experience, we use it as default
+ *
+ * Fork note: Chinese is deliberately NOT in this list. Upstream force-switches a
+ * zh browser to English; for this build the Chinese translation is complete and
+ * the owner reads Chinese, so the browser language is honoured instead.
  */
 export const AUTO_SWITCH_LNGS: LanguageCode[] = [
-  LanguageCode.zh,
-  LanguageCode.zh_tw,
   LanguageCode.ar,
   LanguageCode.fa,
   LanguageCode.ja,

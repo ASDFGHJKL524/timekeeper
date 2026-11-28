@@ -6,6 +6,28 @@
   height: 100%;
 }
 
+// Phone: the capture capsule replaces the bottom bar. Hiding the bar alone left
+// its reserved strip behind — `.has-mobile-bottom-nav` still pads `.main-content`
+// by the bar's height, so the timeline ended ~44px above the capsule over empty
+// background. The capsule floats over the page instead: the strip is dropped
+// here and the timeline's own scroller keeps the tail clear of the capsule.
+@media (max-width: 500px) {
+  :host mobile-bottom-nav {
+    display: none !important;
+  }
+
+  :host .has-mobile-bottom-nav .main-content {
+    padding-bottom: 0;
+  }
+}
+
+// The mobile nav is a full-height overlay; a floating capture box on top of it
+// covers the nav's own bottom entries (Settings) and invites taps behind the
+// overlay. Hidden, not unmounted: a half-typed task survives opening the menu.
+quick-add-capsule.isBehindMobileNav {
+  visibility: hidden;
+}
+
 .app-container {
   display: flex;
   height: 100vh;

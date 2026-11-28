@@ -25,8 +25,8 @@ const project = (over: Partial<Project> = {}): Project =>
 
 describe('getStartPageUrlPath', () => {
   describe('built-in start pages', () => {
-    it('resolves undefined → Today', () => {
-      expect(getStartPageUrlPath(undefined, features(), undefined)).toBe(TODAY_URL);
+    it('resolves undefined → Schedule', () => {
+      expect(getStartPageUrlPath(undefined, features(), undefined)).toBe('/schedule');
     });
 
     it('resolves Today', () => {

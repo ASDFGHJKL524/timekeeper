@@ -1,0 +1,47 @@
+<div class="auto-schedule-dialog">
+  <h2 class="dialog-title">{{ T.F.SCHEDULE.AUTO_SCHEDULE | translate }}</h2>
+
+  <mat-dialog-content>
+    @if (rows.length) {
+      <ul class="plan-list">
+        @for (row of rows; track row.taskId) {
+          <li class="plan-row">
+            <span class="when">{{ row.dayLabel }} {{ row.timeLabel }}</span>
+            <span class="what">{{ row.title }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">{{ T.F.SCHEDULE.AUTO_SCHEDULE_EMPTY | translate }}</p>
+    }
+
+    @if (data.unplaced.length) {
+      <p class="unplaced-heading">
+        {{
+          T.F.SCHEDULE.AUTO_SCHEDULE_UNPLACED
+            | translate: { count: data.unplaced.length }
+        }}
+      </p>
+      <ul class="unplaced-list">
+        @for (item of data.unplaced; track item.taskId) {
+          <li>{{ item.title }}</li>
+        }
+      </ul>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancel()">
+      {{ T.G.CANCEL | translate }}
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="!rows.length"
+      (click)="confirm()"
+    >
+      {{ T.F.SCHEDULE.AUTO_SCHEDULE_CONFIRM | translate: { count: rows.length } }}
+    </button>
+  </mat-dialog-actions>
+</div>

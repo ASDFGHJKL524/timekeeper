@@ -101,8 +101,20 @@
       ></mobile-bottom-nav>
     }
   </div>
+
+  <!-- Phone capture box: a SIBLING of the app container, not a child. As a child
+       it became a flex item of the shell row and squeezed the page to half
+       width. It lives inside this block (not next to the whole @if) because a
+       template reference view-scopes `#magicSideNav`: from outside the block it
+       resolves to undefined and the ☰ threw "reading 'toggleMobileNav'".
+       In here it is still a sibling of `.app-container` in the DOM. -->
+  @if (isShowMobileButtonNav()) {
+    <quick-add-capsule
+      [class.isBehindMobileNav]="magicSideNav.showMobileMenuOverlay()"
+      (openMenu)="magicSideNav.toggleMobileNav()"
+    ></quick-add-capsule>
+  }
 }
-<!-- -->
 
 <!-- One host for part 1 and the tour, so the chip can slide from one into the other.
      Waits for the shell entrance so the chip arrives after, and anchors to, settled content. -->

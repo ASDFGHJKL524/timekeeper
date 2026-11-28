@@ -73,6 +73,16 @@
     </mat-menu>
   }
 
+  <button
+    mat-icon-button
+    class="e2e-auto-schedule-btn"
+    (click)="openAutoScheduleDialog()"
+    [matTooltip]="T.F.SCHEDULE.AUTO_SCHEDULE | translate"
+    [attr.aria-label]="T.F.SCHEDULE.AUTO_SCHEDULE | translate"
+  >
+    <mat-icon>auto_awesome</mat-icon>
+  </button>
+
   <div class="date-nav-group">
     <button
       mat-icon-button

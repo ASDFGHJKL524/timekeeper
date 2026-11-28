@@ -9,6 +9,24 @@
   flex-direction: column;
 }
 
+// Phone: three view buttons, an auto button, two arrows, a today button and a
+// date is eight targets in a 390px row. Day view is the only mode that matters
+// on a phone, so the switcher goes — the header should read as a date, not as a
+// toolbar with a calendar under it.
+@media (max-width: 500px) {
+  // `:host` prefix on purpose: the base `.time-view-selector { display: flex }`
+  // further down the file wins on equal specificity, which is why a plain
+  // selector here did nothing.
+  :host .time-view-selector {
+    display: none !important;
+  }
+  // The date in the header already means "today" to a thumb; the extra sun
+  // button is one target too many on a 390px row.
+  :host .today-btn {
+    display: none !important;
+  }
+}
+
 // we need this to prevent problems with route ani and scroll behavior
 .scroll-wrapper {
   height: 100%;
@@ -28,6 +46,10 @@
     scroll-padding-top: calc(
       #{$schedule-week-header-height-mobile} + #{$schedule-scroll-lead}
     );
+    // The capture capsule floats over the bottom of the page (the bottom bar is
+    // hidden on phones), so the day needs room to scroll clear of it instead of
+    // ending underneath a fixed bar.
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
 
   // Enable horizontal scroll when viewport is too small for 7 days

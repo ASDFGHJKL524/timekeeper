@@ -1,0 +1,58 @@
+.auto-schedule-dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 320px;
+}
+
+.dialog-title {
+  margin: 0;
+  padding: 20px 24px 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.plan-list,
+.unplaced-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-row {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--separator-color, rgba(0, 0, 0, 0.08));
+
+  .when {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color-muted, rgba(0, 0, 0, 0.6));
+  }
+
+  .what {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.empty {
+  margin: 8px 0;
+  color: var(--text-color-muted, rgba(0, 0, 0, 0.6));
+}
+
+.unplaced-heading {
+  margin: 16px 0 4px;
+  font-weight: 600;
+}
+
+.unplaced-list {
+  color: var(--text-color-muted, rgba(0, 0, 0, 0.6));
+
+  li {
+    padding: 2px 0;
+  }
+}

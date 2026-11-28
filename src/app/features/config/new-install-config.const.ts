@@ -9,13 +9,17 @@ import {
 } from './global-config.model';
 
 /**
- * The calm feature set a brand-new install starts with: tasks, planner and time
- * tracking. More (schedule, boards, habits, ...) can be switched on under
- * Settings › App Features.
+ * The calm feature set a brand-new install starts with: tasks, planner, time
+ * tracking and the schedule. More (boards, habits, ...) can be switched on
+ * under Settings › App Features.
+ *
+ * Fork note: the schedule is on by default here. The whole point of this build
+ * is automatic scheduling, and a feature that has to be discovered in settings
+ * before the Schedule page even exists reads as a missing page.
  */
 export const NEW_INSTALL_APP_FEATURES: AppFeaturesConfig = {
   ...DEFAULT_GLOBAL_CONFIG.appFeatures,
-  isSchedulerEnabled: false,
+  isSchedulerEnabled: true,
   isScheduleDayPanelEnabled: false,
   isBoardsEnabled: false,
   isHabitsEnabled: false,

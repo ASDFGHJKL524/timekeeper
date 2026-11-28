@@ -54,6 +54,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ScheduleWeekComponent } from '../schedule-week/schedule-week.component';
 import { ScheduleMonthComponent } from '../schedule-month/schedule-month.component';
 import { ScheduleService } from '../schedule.service';
+import { AutoScheduleService } from '../auto-schedule/auto-schedule.service';
+import { DialogAutoScheduleComponent } from '../auto-schedule/dialog-auto-schedule/dialog-auto-schedule.component';
+import { MatDialog } from '@angular/material/dialog';
+import { SnackService } from '../../../core/snack/snack.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { T } from '../../../t.const';
 import { SCHEDULE_CONSTANTS } from '../schedule.constants';
@@ -114,6 +118,9 @@ export class ScheduleComponent {
   private _hiddenCalendarProviders = inject(HiddenCalendarProvidersService);
   private _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private _pluginIssueProviderRegistry = inject(PluginIssueProviderRegistryService);
+  private _autoScheduleService = inject(AutoScheduleService);
+  private _snackService = inject(SnackService);
+  private _matDialog = inject(MatDialog);
 
   readonly hiddenCalendarProviderIds = this._hiddenCalendarProviders.hiddenProviderIds;
   readonly enabledCalendarProviders = toSignal(
@@ -170,6 +177,40 @@ export class ScheduleComponent {
 
   toggleCalProvider(providerId: string): void {
     this._hiddenCalendarProviders.toggle(providerId);
+  }
+
+  openAutoScheduleDialog(): void {
+    const preview = this._autoScheduleService.buildPreview();
+    if (!preview.items.length && !preview.unplaced.length) {
+      this._snackService.open({
+        type: 'CUSTOM',
+        msg: T.F.SCHEDULE.AUTO_SCHEDULE_EMPTY,
+      });
+      return;
+    }
+
+    this._matDialog
+      .open(DialogAutoScheduleComponent, {
+        restoreFocus: true,
+        data: preview,
+      })
+      .afterClosed()
+      .subscribe((isConfirmed: boolean | undefined) => {
+        if (!isConfirmed) {
+          return;
+        }
+        const applied = this._autoScheduleService.applyPreview(preview.items);
+        if (!applied.length) {
+          return;
+        }
+        this._snackService.open({
+          type: 'SUCCESS',
+          msg: T.F.SCHEDULE.AUTO_SCHEDULE_DONE,
+          translateParams: { count: applied.length },
+          actionStr: T.G.UNDO,
+          actionFn: () => this._autoScheduleService.undoApplied(applied),
+        });
+      });
   }
 
   private _scrollWrapper = viewChild<ElementRef<HTMLElement>>('scrollWrapper');

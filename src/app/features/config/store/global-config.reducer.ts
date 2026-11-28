@@ -16,6 +16,7 @@ import {
 } from '../global-config.model';
 import type { KeyboardConfig } from '@sp/keyboard-config';
 import { DEFAULT_GLOBAL_CONFIG } from '../default-global-config.const';
+import { DefaultStartPage } from '../default-start-page.const';
 import {
   getInitialNewInstallSections,
   NewInstallConfigSections,
@@ -203,6 +204,9 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
         ...DEFAULT_GLOBAL_CONFIG.misc,
         ...incomingMiscConfig,
         ...normalizeStartOfNextDayConfig(incomingMiscConfig),
+        // Fork: land on the schedule even for profiles that stored "Today"
+        // before this build existed. The timeline is the whole product here.
+        defaultStartPage: DefaultStartPage.Schedule,
       },
     };
 
@@ -216,6 +220,11 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
         ...stripRemovedUserProfilesSetting(
           appDataComplete.globalConfig.appFeatures ?? {},
         ),
+        // Fork: the schedule is this build's whole point, so it is not left to a
+        // stored `false` that an earlier new-install default wrote. Forcing it
+        // here covers every consumer at once — side nav, mobile bottom nav, the
+        // route guard reading `featureConfigKey`, and the shortcuts.
+        isSchedulerEnabled: true,
       },
       tasks: {
         ...DEFAULT_GLOBAL_CONFIG.tasks,

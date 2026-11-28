@@ -112,9 +112,9 @@ export class MagicNavConfigService {
   private readonly isBoardsEnabled = computed(
     () => this._configService.appFeatures().isBoardsEnabled,
   );
-  private readonly isDonatePageEnabled = computed(
-    () => this._configService.appFeatures().isDonatePageEnabled,
-  );
+  // Fork: no donate entry. A personal build has nothing to fund, and the flag is
+  // stored as `true` in existing profiles, so the setting alone cannot remove it.
+  private readonly isDonatePageEnabled = computed(() => false);
   private readonly isHabitsEnabled = computed(
     () => this._configService.appFeatures().isHabitsEnabled,
   );

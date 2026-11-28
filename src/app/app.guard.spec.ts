@@ -89,9 +89,9 @@ describe('DefaultStartPageGuard', () => {
     expect(router.serializeUrl(tree)).toBe(path);
   };
 
-  it('routes undefined → Today', async () => {
+  it('routes undefined → the schedule (fork default)', async () => {
     misc$.next({ defaultStartPage: undefined });
-    expectUrl(await runGuard(), TODAY_URL);
+    expectUrl(await runGuard(), '/schedule');
   });
 
   it('routes DefaultStartPage.Today → Today', async () => {
@@ -190,9 +190,9 @@ describe('DefaultStartPageGuard', () => {
     expect(getByIdOnce$).not.toHaveBeenCalled();
   });
 
-  it('falls back to Today when misc config itself is undefined', async () => {
+  it('routes to the schedule when misc config itself is undefined', async () => {
     misc$.next(undefined);
-    expectUrl(await runGuard(), TODAY_URL);
+    expectUrl(await runGuard(), '/schedule');
   });
 });
 

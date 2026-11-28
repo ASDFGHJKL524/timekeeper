@@ -7,6 +7,7 @@ import {
 
 import { TaskReminderOptionId } from '../tasks/task.model';
 import { GlobalConfigState } from './global-config.model';
+import { DefaultStartPage } from './default-start-page.const';
 import { INBOX_PROJECT } from '../project/project.const';
 import { DEFAULT_MAX_BACKUP_FILES } from '../../../../electron/shared-with-frontend/backup-file-cleanup.util';
 
@@ -74,7 +75,9 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     // in misc-settings-form (#7891).
     isShowProductivityTipLonger: false,
     customTheme: 'default',
-    defaultStartPage: 0,
+    // Fork: the timeline is the entry screen. `0` is Today, which is exactly
+    // what this build is not for.
+    defaultStartPage: DefaultStartPage.Schedule,
     backgroundImageDark: null,
     backgroundImageLight: null,
   },

@@ -82,6 +82,7 @@ import { isInputElement } from './util/dom-element';
 import { getDroppedUrl } from './core/drop-paste-input/drop-paste-input';
 import { readableUrl } from './util/readable-url';
 import { MobileBottomNavComponent } from './core-ui/mobile-bottom-nav/mobile-bottom-nav.component';
+import { QuickAddCapsuleComponent } from './features/schedule/quick-add/quick-add-capsule.component';
 import { StartupService } from './core/startup/startup.service';
 import { CertTrustService } from './features/issue/cert-trust.service';
 import { DataInitStateService } from './core/data-init/data-init-state.service';
@@ -142,6 +143,7 @@ interface BeforeInstallPromptEvent extends Event {
     TranslatePipe,
     ContextMenuComponent,
     MobileBottomNavComponent,
+    QuickAddCapsuleComponent,
     OnboardingHintComponent,
     TaskMultiSelectBarComponent,
   ],

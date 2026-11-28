@@ -1100,6 +1100,11 @@
       "S_REMINDER_ERR": "Error for reminder interface"
     },
     "SCHEDULE": {
+      "AUTO_SCHEDULE": "Auto-schedule tasks",
+      "AUTO_SCHEDULE_CONFIRM": "Schedule {{count}} tasks",
+      "AUTO_SCHEDULE_DONE": "Scheduled {{count}} tasks",
+      "AUTO_SCHEDULE_EMPTY": "Nothing to schedule",
+      "AUTO_SCHEDULE_UNPLACED": "No room left in the next 7 days ({{count}})",
       "CALENDAR_VISIBILITY": "Calendar visibility",
       "CLICK_TO_CREATE_TASK": "click to create task",
       "DEADLINE_TASKS_TOOLTIP": "{{count}} tasks with deadlines: {{titles}}",

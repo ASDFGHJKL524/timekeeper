@@ -40,7 +40,10 @@ export const getStartPageUrlPath = (
       : todayUrl;
   }
 
-  switch (defaultStartPage ?? DefaultStartPage.Today) {
+  // Fork note: an unset start page lands on the schedule, not Today. This build
+  // exists to place work on a timeline; opening on a flat task list hides the
+  // one screen it is for. Users who want Today can still pick it.
+  switch (defaultStartPage ?? DefaultStartPage.Schedule) {
     case DefaultStartPage.Inbox:
       // Legacy numeric value preserved for old configs.
       return `/project/${INBOX_PROJECT.id}/tasks`;

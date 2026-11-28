@@ -23,7 +23,7 @@ const loadStoredConfig = (globalConfig: Partial<GlobalConfigState>): GlobalConfi
   );
 
 describe('NEW_INSTALL_CONFIG_SECTIONS', () => {
-  it('starts calm: tasks, planner and time tracking, without the extras', () => {
+  it('starts with tasks, planner, time tracking and the schedule, without the extras', () => {
     expect(NEW_INSTALL_APP_FEATURES).toEqual({
       ...DEFAULT_GLOBAL_CONFIG.appFeatures,
       isTimeTrackingEnabled: true,
@@ -32,7 +32,7 @@ describe('NEW_INSTALL_CONFIG_SECTIONS', () => {
       isSearchEnabled: true,
       isSyncIconEnabled: true,
       isDonatePageEnabled: true,
-      isSchedulerEnabled: false,
+      isSchedulerEnabled: true,
       isScheduleDayPanelEnabled: false,
       isBoardsEnabled: false,
       isHabitsEnabled: false,
