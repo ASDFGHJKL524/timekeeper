@@ -78,6 +78,9 @@ export enum LS {
   // (never synced) and the last Open-Meteo answer with its fetch time.
   WEATHER_COORDS = 'SUP_WEATHER_COORDS',
   WEATHER_CACHE = 'SUP_WEATHER_CACHE',
+  // The place the coordinates resolved to, so the schedule can say which city
+  // the forecast is for. Device-local, never synced.
+  WEATHER_CITY = 'SUP_WEATHER_CITY',
 
   CAL_EVENTS_CACHE = 'SUP_CAL_EVENTS_CACHE',
   CALENDER_EVENTS_SKIPPED_TODAY = 'SUP_CALENDER_EVENTS_SKIPPED_TODAY',

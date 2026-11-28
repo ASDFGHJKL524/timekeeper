@@ -9,6 +9,7 @@ export interface OpenMeteoForecastResponse {
     temperature_2m?: unknown;
     weather_code?: unknown;
     is_day?: unknown;
+    wind_speed_10m?: unknown;
   };
 }
 
@@ -18,6 +19,8 @@ export interface WeatherHour {
   /** WMO code, see {@link weatherIconName}. */
   code: number;
   isDay: boolean;
+  /** km/h, when the answer carries it — used to judge outdoor hours. */
+  windSpeed?: number;
 }
 
 /** Open-Meteo returns local wall-clock time without a zone: "2026-11-28T09:00". */
@@ -49,6 +52,7 @@ export const parseHourlyWeather = (json: unknown): Record<string, WeatherHour> =
   }
   const codes = Array.isArray(hourly?.weather_code) ? hourly.weather_code : [];
   const isDay = Array.isArray(hourly?.is_day) ? hourly.is_day : [];
+  const winds = Array.isArray(hourly?.wind_speed_10m) ? hourly.wind_speed_10m : [];
 
   const byHour: Record<string, WeatherHour> = {};
   for (let i = 0; i < times.length; i++) {
@@ -65,12 +69,14 @@ export const parseHourlyWeather = (json: unknown): Record<string, WeatherHour> =
       continue;
     }
     const code = codes[i];
+    const wind = winds[i];
     byHour[`${match[1]}T${match[2]}`] = {
       temperature,
       code: typeof code === 'number' && Number.isFinite(code) ? code : -1,
       // `is_day` is 1/0; treat anything else as day so the icon never goes
       // blank just because the field was absent.
       isDay: isDay[i] !== 0,
+      windSpeed: typeof wind === 'number' && Number.isFinite(wind) ? wind : undefined,
     };
   }
   return byHour;
@@ -140,3 +146,30 @@ export const summarizeDayIcon = (hours: readonly WeatherHour[]): string | null =
 
 /** Whole degrees the way a clock face shows them: 11.6 -> "12°", -0.4 -> "0°". */
 export const formatTemperature = (celsius: number): string => `${Math.round(celsius)}°`;
+
+/**
+ * Same forecast or not. The periodic refresh must not repaint anything when the
+ * answer is identical to what is already on screen; the comparison covers the
+ * fields the row actually draws.
+ */
+export const hasWeatherChanged = (
+  before: Readonly<Record<string, WeatherHour>>,
+  after: Readonly<Record<string, WeatherHour>>,
+): boolean => {
+  const keysBefore = Object.keys(before);
+  const keysAfter = Object.keys(after);
+  if (keysBefore.length !== keysAfter.length) {
+    return true;
+  }
+  for (const key of keysAfter) {
+    const a = before[key];
+    const b = after[key];
+    if (!a) {
+      return true;
+    }
+    if (a.temperature !== b.temperature || a.code !== b.code || a.isDay !== b.isDay) {
+      return true;
+    }
+  }
+  return false;
+};

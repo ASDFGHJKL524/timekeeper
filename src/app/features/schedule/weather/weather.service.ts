@@ -1,11 +1,18 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { LS } from '../../../core/persistence/storage-keys.const';
-import { parseHourlyWeather, summarizeDayIcon, WeatherHour } from './weather.util';
+import {
+  hasWeatherChanged,
+  parseHourlyWeather,
+  summarizeDayIcon,
+  WeatherHour,
+} from './weather.util';
 
-/** Weather is decoration: it is not worth a request per minute. */
-const CACHE_TTL_MS = 30 * 60 * 1000;
+/** How often the forecast is re-read while the app is open. */
+const REFRESH_MS = 10 * 60 * 1000;
+/** An answer older than this is re-fetched instead of shown. */
+const CACHE_TTL_MS = REFRESH_MS;
 /** A city does not change between launches, so ask the device rarely. */
-const COORDS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const COORDS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const GEO_TIMEOUT_MS = 10_000;
 
 interface CachedCoordinates {
@@ -17,6 +24,11 @@ interface CachedCoordinates {
 interface CachedWeather {
   fetchedAt: number;
   hours: Record<string, WeatherHour>;
+}
+
+interface CachedCity {
+  fetchedAt: number;
+  name: string;
 }
 
 const isWeatherHour = (value: unknown): value is WeatherHour =>
@@ -86,7 +98,12 @@ export class WeatherService {
     return summarizeDayIcon(hours);
   });
 
+  private readonly _city = signal<string | null>(null);
+  /** The place the forecast is for, when it could be resolved. */
+  readonly city = this._city.asReadonly();
+
   private _isStarted = false;
+  private _refreshTimer: ReturnType<typeof setInterval> | null = null;
 
   /** Safe to call from every mount: the work happens at most once per launch. */
   ensureLoaded(): void {
@@ -98,9 +115,21 @@ export class WeatherService {
     const cached = this._readCache();
     if (cached) {
       this._hourly.set(cached);
+      this._startRefreshing();
       return;
     }
     void this._load();
+    this._startRefreshing();
+  }
+
+  /** Re-read the forecast on a timer; the first load is the caller's job. */
+  private _startRefreshing(): void {
+    if (this._refreshTimer !== null || typeof window === 'undefined') {
+      return;
+    }
+    this._refreshTimer = setInterval(() => {
+      void this._load();
+    }, REFRESH_MS);
   }
 
   private async _load(): Promise<void> {
@@ -109,11 +138,16 @@ export class WeatherService {
       if (!coordinates) {
         return;
       }
+      void this._resolveCity(coordinates);
       const hours = await this._fetchWeather(coordinates);
       if (!hours) {
         return;
       }
-      this._hourly.set(hours);
+      // Ten-minute polling, but a repaint only when the forecast moved: an
+      // unchanged answer must not touch the signal the rows are bound to.
+      if (hasWeatherChanged(this._hourly(), hours)) {
+        this._hourly.set(hours);
+      }
       this._writeCache(hours);
     } catch {
       // Optional by design: a missing forecast must not surface an error.
@@ -171,7 +205,7 @@ export class WeatherService {
       `&longitude=${coordinates.longitude}` +
       // A week, so swiping to tomorrow or next Friday still has a reading;
       // the answer is cached for all of it either way.
-      '&hourly=temperature_2m,weather_code,is_day' +
+      '&hourly=temperature_2m,weather_code,is_day,wind_speed_10m' +
       '&timezone=auto&forecast_days=7';
 
     const response = await fetch(url);
@@ -203,5 +237,55 @@ export class WeatherService {
       fetchedAt: Date.now(),
       hours,
     } satisfies CachedWeather);
+  }
+
+  /**
+   * Coordinates to a place name, for the one label that says which city this
+   * forecast is about. BigDataCloud's client endpoint needs no key; a failure
+   * simply leaves the label off rather than inventing a name.
+   */
+  private async _resolveCity(
+    coordinates: Pick<CachedCoordinates, 'latitude' | 'longitude'>,
+  ): Promise<void> {
+    const cached = readJson<CachedCity>(LS.WEATHER_CITY);
+    if (
+      cached?.name &&
+      Number.isFinite(cached.fetchedAt) &&
+      Date.now() - cached.fetchedAt < COORDS_TTL_MS
+    ) {
+      this._city.set(cached.name);
+      return;
+    }
+    try {
+      const url =
+        'https://api.bigdatacloud.net/data/reverse-geocode-client' +
+        `?latitude=${coordinates.latitude}` +
+        `&longitude=${coordinates.longitude}` +
+        '&localityLanguage=zh';
+      const response = await fetch(url);
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as {
+        city?: unknown;
+        locality?: unknown;
+        principalSubdivision?: unknown;
+      };
+      const name =
+        (typeof data.city === 'string' && data.city) ||
+        (typeof data.locality === 'string' && data.locality) ||
+        (typeof data.principalSubdivision === 'string' && data.principalSubdivision) ||
+        '';
+      if (!name) {
+        return;
+      }
+      this._city.set(name);
+      writeJson(LS.WEATHER_CITY, {
+        fetchedAt: Date.now(),
+        name,
+      } satisfies CachedCity);
+    } catch {
+      // The label is decoration: no city is better than a wrong one.
+    }
   }
 }
