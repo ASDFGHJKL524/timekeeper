@@ -133,3 +133,5 @@ data/
 /dist-apk/
 /HANDOFF.md
 
+# Signing material never enters the repository
+/.signing/
