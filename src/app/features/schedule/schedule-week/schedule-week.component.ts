@@ -408,8 +408,74 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** The start/end lines are the only place these hours are visible on a phone. */
   editWorkHours(): void {
+    // A drag ends with a click on some browsers; that click must not also open
+    // the editor after the line has just been dropped. The window is short on
+    // purpose: the next real tap has to work.
+    if (this._isWorkLineTapSuppressed) {
+      return;
+    }
     this._workHours.openEditor();
   }
+
+  /** Which line is being dragged, and where it currently sits (1-based row). */
+  readonly dragWorkRow = signal<{ which: 'start' | 'end'; row: number } | null>(null);
+
+  private _workDrag: { which: 'start' | 'end'; startY: number; moved: boolean } | null =
+    null;
+  private _isWorkLineTapSuppressed = false;
+
+  onWorkLineDown(which: 'start' | 'end', event: PointerEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this._workDrag = { which, startY: event.clientY, moved: false };
+    window.addEventListener('pointermove', this._onWorkLineMove);
+    window.addEventListener('pointerup', this._onWorkLineUp);
+    window.addEventListener('pointercancel', this._onWorkLineUp);
+  }
+
+  private readonly _onWorkLineMove = (event: PointerEvent): void => {
+    const drag = this._workDrag;
+    const grid = this.gridContainer()?.nativeElement;
+    if (!drag || !grid) return;
+    if (!drag.moved && Math.abs(event.clientY - drag.startY) < 4) return;
+    drag.moved = true;
+
+    // Measured from two real hour labels instead of the row constants: the grid
+    // carries extra header rows, so `height / rows` lands hours off the truth.
+    const labels = grid.querySelectorAll('.time');
+    const firstLabel = labels[0]?.getBoundingClientRect();
+    const secondLabel = labels[1]?.getBoundingClientRect();
+    if (!firstLabel || !secondLabel) return;
+    const pxPerHour = secondLabel.top - firstLabel.top;
+    if (!(pxPerHour > 0)) return;
+    const rawMinutes = ((event.clientY - firstLabel.top) / pxPerHour) * 60;
+    const snappedMinutes = Math.round(rawMinutes / 15) * 15;
+    const clampedMinutes = Math.max(0, Math.min(24 * 60, snappedMinutes));
+    const row = clampedMinutes / 15;
+    this.dragWorkRow.set({ which: drag.which, row: row + 1 });
+  };
+
+  private readonly _onWorkLineUp = (): void => {
+    const drag = this._workDrag;
+    const dragged = this.dragWorkRow();
+    this._workDrag = null;
+    this.dragWorkRow.set(null);
+    window.removeEventListener('pointermove', this._onWorkLineMove);
+    window.removeEventListener('pointerup', this._onWorkLineUp);
+    window.removeEventListener('pointercancel', this._onWorkLineUp);
+    if (!drag || !dragged || !drag.moved) return;
+
+    // The dropped row is the answer: no dialog, no rounding to the hour.
+    const minutes = (dragged.row - 1) * 15;
+    const label =
+      `${String(Math.floor(minutes / 60)).padStart(2, '0')}:` +
+      `${String(minutes % 60).padStart(2, '0')}`;
+    this._workHours.saveHours(dragged.which, label);
+    this._isWorkLineTapSuppressed = true;
+    setTimeout(() => {
+      this._isWorkLineTapSuppressed = false;
+    }, 400);
+  };
 
   ngOnInit(): void {
     const workStartEnd = this.workStartEnd();

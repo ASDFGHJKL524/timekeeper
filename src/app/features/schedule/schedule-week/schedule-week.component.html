@@ -150,7 +150,13 @@
       role="button"
       tabindex="0"
       [attr.aria-label]="T.F.SCHEDULE.START | translate"
-      style="grid-row: {{ workStartEnd()!.workStartRow }}"
+      [class.is-dragging]="dragWorkRow()?.which === 'start'"
+      [style.grid-row]="
+        dragWorkRow()?.which === 'start'
+          ? dragWorkRow()!.row
+          : workStartEnd()!.workStartRow
+      "
+      (pointerdown)="onWorkLineDown('start', $event)"
       (click)="editWorkHours()"
       (keydown.enter)="editWorkHours()"
     >
@@ -161,7 +167,11 @@
       role="button"
       tabindex="0"
       [attr.aria-label]="T.F.SCHEDULE.END | translate"
-      style="grid-row: {{ workStartEnd()!.workEndRow }}"
+      [class.is-dragging]="dragWorkRow()?.which === 'end'"
+      [style.grid-row]="
+        dragWorkRow()?.which === 'end' ? dragWorkRow()!.row : workStartEnd()!.workEndRow
+      "
+      (pointerdown)="onWorkLineDown('end', $event)"
       (click)="editWorkHours()"
       (keydown.enter)="editWorkHours()"
     >

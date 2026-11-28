@@ -55,6 +55,7 @@ import { ScheduleWeekComponent } from '../schedule-week/schedule-week.component'
 import { ScheduleMonthComponent } from '../schedule-month/schedule-month.component';
 import { ScheduleService } from '../schedule.service';
 import { AutoScheduleService } from '../auto-schedule/auto-schedule.service';
+import { WeatherService } from '../weather/weather.service';
 import { DialogAutoScheduleComponent } from '../auto-schedule/dialog-auto-schedule/dialog-auto-schedule.component';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackService } from '../../../core/snack/snack.service';
@@ -119,6 +120,10 @@ export class ScheduleComponent {
   private _elRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private _pluginIssueProviderRegistry = inject(PluginIssueProviderRegistryService);
   private _autoScheduleService = inject(AutoScheduleService);
+  private readonly _weather = inject(WeatherService);
+
+  /** The place the forecast is for; empty until it is known. */
+  readonly weatherCity = this._weather.city;
   private _snackService = inject(SnackService);
   private _matDialog = inject(MatDialog);
 
@@ -322,8 +327,10 @@ export class ScheduleComponent {
     if (this.isDayView()) {
       // On tablet width and below the full date clips, so drop to month + day
       // (the weekday still shows in the day-column header).
+      // The year is part of the date everywhere: "11月28日" alone is ambiguous
+      // the moment you page into last month or last year.
       const dayOpts: Intl.DateTimeFormatOptions = this._isTablet()
-        ? { month: 'short', day: 'numeric' }
+        ? { year: 'numeric', month: 'short', day: 'numeric' }
         : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
       if (isIsoLocale) {
         dayOpts.calendar = 'gregory';
@@ -478,10 +485,34 @@ export class ScheduleComponent {
   onDayPagerNavigate(page: ScheduleDayPage): void {
     // Like goToPreviousPeriod, landing on (logical) today is the "today" mode.
     const today = this._todayDateStr();
-    this._selectedDate.set(today && page.day > today ? parseDbDateStr(page.day) : null);
+    this._selectedDate.set(today && page.day !== today ? parseDbDateStr(page.day) : null);
   }
 
   // The nav buttons slide the day view like a swipe does.
+  private _monthTouchX = 0;
+  private _monthTouchY = 0;
+
+  onMonthTouchStart(ev: TouchEvent): void {
+    const touch = ev.touches[0];
+    if (!touch) return;
+    this._monthTouchX = touch.clientX;
+    this._monthTouchY = touch.clientY;
+  }
+
+  /** A horizontal flick pages the month, the way the day timeline pages. */
+  onMonthTouchEnd(ev: TouchEvent): void {
+    const touch = ev.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - this._monthTouchX;
+    const dy = touch.clientY - this._monthTouchY;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) {
+      this.navigateNext();
+    } else {
+      this.navigatePrevious();
+    }
+  }
+
   navigatePrevious(): void {
     const pager = this._dayPager();
     if (this.isDayView() && pager) {
@@ -522,9 +553,8 @@ export class ScheduleComponent {
   }
 
   goToPreviousPeriod(): void {
-    // Never navigate into the past — the displayed range must include today or later
-    if (this.isViewingToday()) return;
-
+    // Past periods are reachable on purpose: "what did I do last Tuesday" is a
+    // normal question, and the calendar is where it gets answered.
     const currentDate = this._selectedDate() || new Date();
     const selectedView = this._currentTimeViewMode();
 
@@ -541,15 +571,7 @@ export class ScheduleComponent {
       previousPeriod.setDate(currentDate.getDate() - daysToSkip);
       previousPeriod.setHours(0, 0, 0, 0);
 
-      // If going back would land on or before today, snap to "today view" (null).
-      // Today is the logical day the today view shows, as in goToNextPeriod.
-      const todayMidnight = this._dateService.getLogicalTodayDate();
-      todayMidnight.setHours(0, 0, 0, 0);
-      if (previousPeriod.getTime() <= todayMidnight.getTime()) {
-        this._selectedDate.set(null);
-      } else {
-        this._selectedDate.set(previousPeriod);
-      }
+      this._selectedDate.set(previousPeriod);
     }
   }
 

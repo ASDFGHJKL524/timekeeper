@@ -144,7 +144,8 @@
   </div>
 
   <!-- The date is the calendar's own door: tapping it opens the month grid,
-       tapping it again comes back to the day. -->
+       tapping it again comes back to the day. The city rides along so the
+       forecast is never ambiguous. -->
   <div
     class="title"
     role="button"
@@ -154,6 +155,9 @@
     (keydown.space)="$event.preventDefault(); toggleCalendarView()"
   >
     {{ headerTitle() }}
+    @if (weatherCity(); as city) {
+      <span class="weather-city">· {{ city }}</span>
+    }
   </div>
 </div>
 
@@ -164,13 +168,19 @@
   (scroll)="onScrollWrapperScroll($event)"
 >
   @if (isMonthView()) {
-    <schedule-month
-      [events]="monthEvents()"
-      [daysToShow]="daysToShow()"
-      [weeksToShow]="weeksToShow()"
-      [firstDayOfWeek]="firstDayOfWeek()"
-      [deadlineTasksByDay]="deadlineTasksByDay()"
-    ></schedule-month>
+    <div
+      class="month-swipe-area"
+      (touchstart)="onMonthTouchStart($event)"
+      (touchend)="onMonthTouchEnd($event)"
+    >
+      <schedule-month
+        [events]="monthEvents()"
+        [daysToShow]="daysToShow()"
+        [weeksToShow]="weeksToShow()"
+        [firstDayOfWeek]="firstDayOfWeek()"
+        [deadlineTasksByDay]="deadlineTasksByDay()"
+      ></schedule-month>
+    </div>
   } @else if (isDayView()) {
     @if (currentDayPage(); as current) {
       <swipe-pager
